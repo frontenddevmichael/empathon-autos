@@ -68,6 +68,7 @@ export function Footer() {
   const [inventoryCount, setInventoryCount] = useState<number | null>(null)
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
+  const [subscribing, setSubscribing] = useState(false)
   const [subscribeError, setSubscribeError] = useState('')
   // Live count of available vehicles — echoes the homepage stats band
   useEffect(() => {
@@ -88,17 +89,37 @@ export function Footer() {
 
   async function handleSubscribe(e: FormEvent) {
     e.preventDefault()
+    const value = email.trim()
     setSubscribeError('')
+    if (!value) { setSubscribeError('Please enter your email address.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { setSubscribeError('That email address doesn\u2019t look right.'); return }
     if (!isSupabaseConfigured()) { setSubscribeError('Sign-up is offline right now. WhatsApp us and we will add you.'); return }
-    const { error } = await supabase.from('leads').insert({
-      type: 'newsletter',
-      name: 'Newsletter signup',
-      email: email.trim(),
-      message: 'Footer newsletter signup',
-      source_page: 'footer',
-    })
-    if (error) { setSubscribeError('That didn\u2019t go through. Try again, or WhatsApp us and we will add you.'); return }
-    setSubscribed(true)
+
+    setSubscribing(true)
+    try {
+      // `leads.phone` is NOT NULL and the CHECK constraint may not list
+      // 'newsletter' yet, so send a placeholder phone and fall back to
+      // 'contact' if the type is rejected. See migrations 009.
+      const payload = (type: string) => ({
+        type,
+        name: 'Newsletter signup',
+        email: value,
+        phone: '',
+        message: 'Footer newsletter signup',
+        source_page: 'footer',
+      })
+      let { error } = await supabase.from('leads').insert(payload('newsletter'))
+      if (error && error.code === '23514') {
+        ;({ error } = await supabase.from('leads').insert(payload('contact')))
+      }
+      if (error) throw error
+      setSubscribed(true)
+    } catch (err) {
+      console.error('[Footer] Newsletter signup failed:', err)
+      setSubscribeError('That didn\u2019t go through. Try again, or WhatsApp us and we will add you.')
+    } finally {
+      setSubscribing(false)
+    }
   }
 
   const socials = [
@@ -126,16 +147,12 @@ export function Footer() {
               >
                 <WhatsAppIcon />
               </a>
-              {socials.map(s => (
-                s.href ? (
-                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={`Follow us on ${s.label}`}>
-                    {s.icon}
-                  </a>
-                ) : (
-                  <span key={s.label} className={styles.socialSoon} title={`${s.label} link not set yet`}>
-                    {s.icon}
-                  </span>
-                )
+              {/* Only render profiles that actually have a URL — a muted,
+                  unclickable icon reads as a broken button. */}
+              {socials.filter(s => s.href).map(s => (
+                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={`Follow us on ${s.label}`}>
+                  {s.icon}
+                </a>
               ))}
             </div>
           </div>
@@ -166,7 +183,14 @@ export function Footer() {
           <div className={styles.panelRight}>
             <div className={`${styles.contact} ${styles.reveal} ${styles.d2}`}>
               <h4>Contact</h4>
-              <p className={styles.contactItem}><MapPin size={18} /><span>123 Ajao Road, off Awolowo Way, Ikeja, Lagos</span></p>
+              <a
+                className={styles.contactItem}
+                href={config.company.mapsLink}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MapPin size={18} /><span>{config.company.address}</span>
+              </a>
               <a className={styles.contactItem} href="tel:+2348023392388"><Phone size={18} /><span>+234 802 339 2388</span></a>
               <a className={styles.contactItem} href="tel:+2348103832403"><Phone size={18} /><span>+234 810 383 2403</span></a>
               <a className={styles.contactItem} href="mailto:empathonautos@gmail.com"><Mail size={18} /><span>empathonautos@gmail.com</span></a>
@@ -178,20 +202,26 @@ export function Footer() {
               {subscribed ? (
                 <p className={styles.newsDone} role="status">You're on the list. Thank you.</p>
               ) : (
-                <form className={styles.form} onSubmit={handleSubscribe}>
+                <form className={styles.form} onSubmit={handleSubscribe} noValidate>
+                  <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
                   <input
+                    id="footer-newsletter-email"
                     type="email"
                     required
                     value={email}
                     onChange={e => { setEmail(e.target.value); if (subscribeError) setSubscribeError('') }}
                     placeholder="Enter email address"
-                    aria-label="Email address"
                     autoComplete="email"
+                    aria-invalid={Boolean(subscribeError)}
+                    aria-describedby={subscribeError ? 'footer-newsletter-error' : undefined}
+                    disabled={subscribing}
                   />
-                  <button type="submit">Subscribe</button>
+                  <button type="submit" disabled={subscribing}>
+                    {subscribing ? 'Signing up…' : 'Subscribe'}
+                  </button>
                 </form>
               )}
-              {subscribeError && <p className={styles.newsError} role="alert">{subscribeError}</p>}
+              {subscribeError && <p id="footer-newsletter-error" className={styles.newsError} role="alert">{subscribeError}</p>}
             </div>
           </div>
         </div>

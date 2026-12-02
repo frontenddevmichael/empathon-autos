@@ -301,7 +301,8 @@
 /* ── Testimonials ── */
 .quotes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* auto-fill so six quotes wrap 3 → 2 → 1 without a media query */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: var(--space-4);
   margin-top: var(--space-6);
 }
@@ -310,6 +311,20 @@
   margin: 0;
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+}
+
+.starOn {
+  color: var(--star);
+}
+
+.starOff {
+  color: var(--border-strong);
 }
 
 .quoteText {
