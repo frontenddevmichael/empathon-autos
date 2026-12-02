@@ -12,7 +12,7 @@ const pageTitles: Record<string, string> = {
   '/about': 'About Us | Empathon Autos',
   '/contact': 'Contact | Empathon Autos',
   '/blog': 'Blog | Empathon Autos',
-  '/register': 'Register to Bid | Empathon Autos',
+  '/register': 'Register | Empathon Autos',
   '/dashboard': 'My Dashboard | Empathon Autos',
   '/privacy': 'Privacy Policy | Empathon Autos',
   '/terms': 'Terms of Use | Empathon Autos',
