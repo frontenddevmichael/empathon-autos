@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
-import { supabase } from '@/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { formatPrice, formatMileage, mileageLabel } from '@/lib/format'
 import { getLotDeadline, computeBidIncrement, SEVERITY_META, GRADE_META, firstName, lotTitle } from '@/lib/auction'
@@ -41,18 +41,22 @@ export function AuctionDetail() {
 
   const fetchAll = useCallback(() => {
     if (!lotId) return
+    if (!isSupabaseConfigured()) { setLoading(false); return }
     ;(async () => {
-      const { data } = await supabase
-        .from('lots')
-        .select('*, vehicles:vehicle_id(*, media:vehicle_media(*)), media:lot_media(*), faults:lot_faults(*)')
-        .eq('id', lotId)
-        .single()
-      if (data) setLot(data as unknown as Lot)
+      try {
+        const { data, error } = await supabase
+          .from('lots')
+          .select('*, vehicles:vehicle_id(*, media:vehicle_media(*)), media:lot_media(*), faults:lot_faults(*)')
+          .eq('id', lotId)
+          .single()
+        if (error) throw error
+        if (data) setLot(data as unknown as Lot)
+      } catch (err) {
+        console.error('[AuctionDetail] Failed to load lot:', err)
+      }
       setLoading(false)
-    })()
-    ;(async () => {
-      const { data } = await supabase.from('bids').select('*').eq('lot_id', lotId).order('placed_at', { ascending: false }).limit(50)
-      if (data) setBids(data as unknown as Bid[])
+      const { data: bidData } = await supabase.from('bids').select('*').eq('lot_id', lotId).order('placed_at', { ascending: false }).limit(50)
+      if (bidData) setBids(bidData as unknown as Bid[])
     })()
   }, [lotId])
 

@@ -87,6 +87,7 @@ export function TrackOrder() {
 
         {order && (
           <div className={`scroll-reveal ${styles.result}`}>
+            <p className={styles.previewNote}>Sample data — preview of how tracking will work</p>
             <div className={styles.resultHead}>
               <div>
                 <p className={styles.label}>Reference</p>

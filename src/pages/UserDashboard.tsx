@@ -37,15 +37,16 @@ export function UserDashboard() {
   const [user, setUser] = useState<UserProfile | null>(null)
   const [bids, setBids] = useState<BidHistory[]>([])
   const [loading, setLoading] = useState(true)
+  const [signedOut, setSignedOut] = useState(false)
   const [activeTab, setActiveTab] = useState<'bids' | 'profile'>('bids')
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) { setLoading(false); return }
+    if (!isSupabaseConfigured()) { setSignedOut(true); setLoading(false); return }
     
     const fetchData = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession()
-        if (!session) { setLoading(false); return }
+        if (!session) { setSignedOut(true); setLoading(false); return }
 
         // Fetch user profile
         const { data: profile } = await supabase
@@ -101,6 +102,35 @@ export function UserDashboard() {
           <p style={{ color: 'var(--stone)' }}>Loading your dashboard...</p>
         </div>
       </Section>
+    )
+  }
+
+  // Signed out: say so plainly instead of rendering an empty account that
+  // looks like it belongs to a real user.
+  if (signedOut || !user) {
+    return (
+      <>
+        <PageHero
+          images={[{ url: '/heroimg3.jpg' }]}
+          label="Dashboard"
+          title="Your Account"
+          subtitle="Sign-in for customer accounts is not open yet."
+          size="lg"
+        />
+        <Section>
+          <div style={{ maxWidth: 640, margin: '0 auto', textAlign: 'center', padding: 'var(--space-5) 0' }}>
+            <p style={{ color: 'var(--text-body)', lineHeight: 'var(--leading-normal)', marginBottom: 'var(--space-4)' }}>
+              You&rsquo;re not signed in, and customer accounts aren&rsquo;t available yet.
+              You can browse the inventory and send enquiries without one — and if you
+              have an order in progress, our team has your details on file.
+            </p>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <Link to="/inventory"><Button>Browse inventory</Button></Link>
+              <Link to="/contact"><Button variant="secondary">Contact us</Button></Link>
+            </div>
+          </div>
+        </Section>
+      </>
     )
   }
 
