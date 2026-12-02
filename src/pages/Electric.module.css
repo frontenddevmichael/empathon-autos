@@ -317,6 +317,11 @@
   .formRow {
     grid-template-columns: 1fr;
   }
+  /* Stat tiles stack on phones — two columns of ₦ figures at 360px was
+     cramped and hard to scan. */
+  .savings {
+    grid-template-columns: 1fr;
+  }
   .brandRow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
