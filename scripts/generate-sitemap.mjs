@@ -41,13 +41,16 @@ const base = 'https://www.emphatonautos.com'
 const staticPages = [
   { loc: '/', priority: 1.0 },
   { loc: '/inventory', priority: 0.9 },
-  { loc: '/auctions', priority: 0.8 },
+  { loc: '/ev', priority: 0.8 },
   { loc: '/pre-order', priority: 0.7 },
   { loc: '/corporate', priority: 0.7 },
   { loc: '/about', priority: 0.6 },
+  { loc: '/blog', priority: 0.6 },
   { loc: '/contact', priority: 0.6 },
   { loc: '/privacy', priority: 0.3 },
   { loc: '/terms', priority: 0.3 },
+  // /auctions is intentionally absent: the auction feature is not linked
+  // from the site yet and has no live lots. Add it back when it ships.
 ]
 
 async function main() {
@@ -65,21 +68,6 @@ async function main() {
         loc: `/inventory/${v.id}`,
         priority: 0.8,
         lastmod: v.updated_at,
-      })
-    }
-  }
-
-  // Fetch active auction lots
-  const { data: lots } = await supabase
-    .from('lots')
-    .select('id')
-    .in('status', ['scheduled', 'open', 'closing'])
-
-  if (lots) {
-    for (const l of lots) {
-      entries.push({
-        loc: `/auctions/${l.id}`,
-        priority: 0.7,
       })
     }
   }

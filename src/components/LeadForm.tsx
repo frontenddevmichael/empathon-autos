@@ -6,7 +6,8 @@ import { Input, TextArea, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/context/ToastContext'
 import { useRateLimit } from '@/hooks/useRateLimit'
-import { Calendar, Clock } from 'lucide-react'
+import { config } from '@/lib/config'
+import { Calendar, Clock, MapPin } from 'lucide-react'
 
 interface LeadFormProps {
   open: boolean
@@ -73,17 +74,27 @@ export function LeadForm({ open, onClose, type = 'enquiry', vehicleId, initialMe
     }
 
     setSaving(true)
-    const { error } = await supabase.from('leads').insert({
-      type: selectedType, vehicle_id: vehicleId || null,
-      name: form.name, email: form.email, phone: form.phone,
-      company: form.company || null, message: message || null,
-      source_page: window.location.pathname,
-    })
-    setSaving(false)
-    if (error) { showToast('Failed to submit enquiry', 'error'); return }
-    showToast('Enquiry submitted. We\'ll be in touch shortly')
-    onClose()
-    setForm({ name: '', email: '', phone: '', company: '', message: '', preferredDate: '', preferredTime: '' })
+    try {
+      const { error } = await supabase.from('leads').insert({
+        type: selectedType, vehicle_id: vehicleId || null,
+        name: form.name, email: form.email, phone: form.phone,
+        company: form.company || null, message: message || null,
+        source_page: window.location.pathname,
+      })
+      if (error) {
+        console.error('[LeadForm] Insert failed:', error.code, error.message)
+        showToast('Failed to submit enquiry', 'error')
+        return
+      }
+      showToast('Enquiry submitted. We\'ll be in touch shortly')
+      onClose()
+      setForm({ name: '', email: '', phone: '', company: '', message: '', preferredDate: '', preferredTime: '' })
+    } catch (err) {
+      console.error('[LeadForm] Unexpected error:', err)
+      showToast('Something went wrong. Please try again.', 'error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const isTestDrive = selectedType === 'test-drive'
@@ -94,7 +105,21 @@ export function LeadForm({ open, onClose, type = 'enquiry', vehicleId, initialMe
         <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true">
           <input tabIndex={-1} value={honeypot} onChange={e => setHoneypot(e.target.value)} />
         </div>
-        
+
+        {/* What happens after submit — no mystery, no dead end */}
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-body)', lineHeight: 'var(--leading-normal)', margin: 0 }}>
+          Tell us what you need and a member of our team will reply by phone or email
+          during opening hours ({config.company.hours}).
+        </p>
+        <a
+          href={config.company.mapsLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ fontSize: 'var(--text-sm)', color: 'var(--navy)', display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: '-4px' }}
+        >
+          <MapPin size={14} aria-hidden="true" /> {config.company.address}
+        </a>
+
         <Select label="Type" value={selectedType} options={typeOptions} onChange={e => setSelectedType(e.target.value as LeadType)} />
         
         <Input label="Full Name *" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />

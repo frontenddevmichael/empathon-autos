@@ -54,21 +54,22 @@
 .logoLink {
   display: block;
   width: fit-content;
+  max-width: 100%;
 }
 
-.logo {
+/* Explicit responsive sizing: the source PNG is 454×77, so it scales with
+   the card but never overflows it at any breakpoint. */
+.logoImage {
   display: block;
-  width: 176px;
+  width: clamp(160px, 45%, 220px);
+  max-width: 100%;
   height: auto;
-  filter: brightness(0);
-}
-
-.logoImage{
-      filter: invert(1);
+  filter: invert(1);
 }
 
 .touch {
   margin-top: var(--space-5);
+  width: 100%;
 }
 .touchTitle {
   font-family: var(--font-display);
@@ -83,8 +84,7 @@
   flex-wrap: wrap;
   gap: var(--space-1);
 }
-.social a,
-.socialSoon {
+.social a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -97,12 +97,6 @@
 .social a:hover {
   color: var(--navy);
   background: var(--paper-light);
-}
-
-/* Platform with no URL in config yet — present, but not a dead link. */
-.socialSoon {
-  color: var(--text-tertiary);
-  cursor: default;
 }
 
 /* ── Links panel ── */
@@ -288,8 +282,6 @@ a.contactItem:focus-visible {
   content: '';
   position: absolute;
   inset: 40% 0 0 0;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   background: linear-gradient(180deg, transparent 0%, var(--paper-light) 100%);
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 70%);

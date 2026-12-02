@@ -24,6 +24,10 @@ export const config = {
     hours: 'Mon–Sat, 8:00 AM – 6:00 PM',
     website: 'https://www.emphatonautos.com',
     estYear: 2019,
+    /** Google Maps deep link for the showroom address */
+    get mapsLink() {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(this.address)}`
+    },
   },
 
   /** SEO defaults */

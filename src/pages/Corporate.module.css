@@ -28,7 +28,7 @@
 }
 
 .tier {
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 1px solid var(--border-inverse-strong);
   padding-top: var(--space-2);
 }
 
@@ -204,6 +204,13 @@
 .clientDesc {
   font-size: var(--text-sm);
   color: var(--stone);
+}
+
+/* ── Clients ── */
+.clientsStrip {
+  padding-bottom: clamp(2rem, 5vw, 3rem);
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+  border-bottom: 1px solid var(--border);
 }
 
 /* ── Quote form ── */

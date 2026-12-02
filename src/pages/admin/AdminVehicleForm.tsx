@@ -35,7 +35,7 @@ const STATUS_OPTIONS = [
 
 const emptyForm = {
   make: '', model: '', trim: '', year: new Date().getFullYear(), price: 0,
-  mileage: 0, colour: '', currency: 'NGN', is_featured: false, is_corporate_only: false,
+  mileage: 0, colour: '', interior_colour: '', currency: 'NGN', is_featured: false, is_corporate_only: false,
   description: '', features: [] as string[], transmission: 'automatic' as Transmission,
   fuel_type: 'petrol' as FuelType, condition: 'used' as VehicleCondition,
   body_type: 'sedan' as BodyType, status: 'draft' as VehicleStatus | 'draft',
@@ -60,7 +60,9 @@ export function AdminVehicleForm() {
           const v = data as unknown as Vehicle & { media: VehicleMedia[] }
           setForm({
             make: v.make, model: v.model, trim: v.trim || '', year: v.year,
-            price: v.price, mileage: v.mileage, colour: v.colour, currency: v.currency,
+            price: v.price, mileage: v.mileage, colour: v.colour,
+            interior_colour: (v as { interior_colour?: string }).interior_colour ?? '',
+            currency: v.currency,
             is_featured: v.is_featured, is_corporate_only: v.is_corporate_only,
             description: v.description ?? '', features: v.features,
             transmission: v.transmission, fuel_type: v.fuel_type, condition: v.condition,
@@ -75,10 +77,14 @@ export function AdminVehicleForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
+    const { interior_colour, ...rest } = form
     const payload = {
-      ...form, features: form.features.filter(Boolean),
+      ...rest, features: form.features.filter(Boolean),
       price: form.price || 0, mileage: form.mileage || 0,
       description: form.description || null, trim: form.trim || null,
+      // Only send interior_colour when it has a value: until migration 011
+      // runs, the column does not exist and sending it would break every save.
+      ...(interior_colour ? { interior_colour } : {}),
     }
 
     if (isEdit) {
@@ -143,7 +149,8 @@ export function AdminVehicleForm() {
           <Input label="Year" type="number" value={form.year} onChange={e => setForm(f => ({ ...f, year: +e.target.value }))} min={2000} max={2030} required />
           <Input label="Price (₦)" type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: +e.target.value }))} min={0} />
           <Input label="Mileage (km)" type="number" value={form.mileage} onChange={e => setForm(f => ({ ...f, mileage: +e.target.value }))} min={0} />
-          <Input label="Colour" value={form.colour} onChange={e => setForm(f => ({ ...f, colour: e.target.value }))} />
+          <Input label="Exterior colour" value={form.colour} onChange={e => setForm(f => ({ ...f, colour: e.target.value }))} />
+          <Input label="Interior colour (optional)" value={form.interior_colour} onChange={e => setForm(f => ({ ...f, interior_colour: e.target.value }))} placeholder="e.g. Black leather" />
         </div>
         <div style={{ display: 'grid', gap: 'var(--space-2)', gridTemplateColumns: '1fr 1fr' }}>
           <Select label="Transmission" value={form.transmission} onChange={e => setForm(f => ({ ...f, transmission: e.target.value as Transmission }))} options={TRANSMISSION_OPTIONS} />

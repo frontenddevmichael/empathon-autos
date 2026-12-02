@@ -20,6 +20,33 @@ interface Stat {
 }
 
 /**
+ * Star rating for a testimonial. The glyphs are decorative — the accessible
+ * meaning lives in the aria-label, so screen readers hear "5 out of 5".
+ */
+function Stars({ rating }: { rating: number }) {
+  const value = Math.min(5, Math.max(1, Math.round(rating || 5)))
+  return (
+    <span className={styles.stars} role="img" aria-label={`Rated ${value} out of 5 stars`}>
+      {Array.from({ length: 5 }, (_, i) => (
+        <svg
+          key={i}
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className={i < value ? styles.starOn : styles.starOff}
+        >
+          <path
+            fill="currentColor"
+            d="M12 2.5l2.9 6.16 6.6.72-4.9 4.5 1.35 6.62L12 17.3l-5.95 3.2 1.35-6.62-4.9-4.5 6.6-.72z"
+          />
+        </svg>
+      ))}
+    </span>
+  )
+}
+
+/**
  * The buying journey, in four steps. Every claim here is one the client already
  * makes in their own copy — nothing about timelines or guarantees is invented.
  */
@@ -59,7 +86,11 @@ export function Home() {
 
   // Stats and testimonials render only from real rows. No invented numbers,
   // no fallback quotes: an empty table means an absent section, not fake proof.
-  const stats = parseJsonContent<Stat>(homeContent, 'stats', [])
+  // Entries are validated too — a malformed CMS row must not reach the
+  // counter (a missing `target` would throw inside toFixed).
+  const rawStats = parseJsonContent<Stat>(homeContent, 'stats', [])
+  const stats = (Array.isArray(rawStats) ? rawStats : [])
+    .filter(s => s && typeof s.target === 'number' && Number.isFinite(s.target))
   const publishedTestimonials = testimonialsLoaded ? testimonials : []
 
   const loadVehicles = () => {
@@ -115,7 +146,7 @@ export function Home() {
         .eq('is_published', true)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false })
-        .limit(3)
+        .limit(6)
       if (mounted.current) {
         if (data) setTestimonials(data)
         setTestimonialsLoaded(true)
@@ -159,7 +190,7 @@ export function Home() {
         />
         <div className={styles.heroScrim} aria-hidden="true" />
         <div className={styles.heroInner}>
-          <p className={styles.heroTag}>Lagos &middot; Since 2019</p>
+          <p className={styles.heroTag}>Lagos &middot; Est. 2019</p>
           <h1 className={styles.heroTitle}>Your next drive<br />starts here.</h1>
           <p className={styles.heroSub}>
             Premium vehicles from four continents, inspected, explained and delivered.
@@ -278,6 +309,7 @@ export function Home() {
           <div className={styles.quotes}>
             {publishedTestimonials.map(t => (
               <figure key={t.id} className={styles.quote}>
+                <Stars rating={t.rating} />
                 <blockquote className={styles.quoteText}>{t.quote}</blockquote>
                 <figcaption className={styles.quoteBy}>
                   <span className={styles.quoteName}>{t.name}</span>
@@ -314,7 +346,7 @@ export function Home() {
           </p>
           <div className={styles.closingActions}>
             <Link to="/inventory"><Button size="lg">Browse inventory</Button></Link>
-            <Link to="/contact"><Button size="lg" variant="secondary">Contact us</Button></Link>
+            <Link to="/contact"><Button size="lg" variant="secondary">Make an enquiry</Button></Link>
           </div>
         </div>
       </Section>

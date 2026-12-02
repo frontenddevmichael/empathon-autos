@@ -17,7 +17,14 @@ function escapeHtml(str: string): string {
 function inline(html: string): string {
   return html
     .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, text: string, href: string) => {
+      // Internal links (e.g. /ev, /contact) stay in this tab; only genuinely
+      // external links get a new tab.
+      const internal = href.startsWith('/') || href.startsWith('#') || href.includes('emphatonautos.com')
+      return internal
+        ? `<a href="${href}">${text}</a>`
+        : `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
+    })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -215,6 +222,23 @@ export function BlogPost() {
             <p className={styles.bylineRole}>Empathon Autos, Lagos</p>
           </div>
         </Container>
+
+        <Section tone="navy" space="md">
+          <div className={styles.cta}>
+            <h2 className={styles.ctaTitle}>Ready to see what&rsquo;s on the lot?</h2>
+            <p className={styles.ctaText}>
+              Browse current stock, or tell us the car you are after and we will source it.
+            </p>
+            <div className={styles.ctaActions}>
+              <Link to="/inventory">
+                <Button variant="white">Browse inventory</Button>
+              </Link>
+              <Link to="/contact">
+                <Button variant="ghostLight">Send an enquiry</Button>
+              </Link>
+            </div>
+          </div>
+        </Section>
 
         {related.length > 0 && (
           <Container size="narrow" className={styles.related}>

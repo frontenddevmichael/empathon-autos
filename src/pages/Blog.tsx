@@ -83,7 +83,12 @@ export function Blog() {
                   <h2 className={styles.featuredTitle}>{featured.title}</h2>
                   {featured.body && (
                     <p className={styles.featuredExcerpt}>
-                      {featured.body.replace(/[#*`>\-[\]]/g, '').slice(0, 220)}…
+                      {/* Turn "[text](/url)" into "text" before truncating, so
+                          raw link targets never leak into the excerpt. */}
+                      {featured.body
+                        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
+                        .replace(/[#*`>\-[\]]/g, '')
+                        .slice(0, 220)}…
                     </p>
                   )}
                   <span className={styles.readLink}>Read article</span>

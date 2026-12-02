@@ -68,12 +68,20 @@ export function Electric() {
 
   const { content: evContent } = useSiteContent('ev')
 
-  const evBrands = parseJsonContent(evContent, 'ev_brands', EV_BRANDS_FALLBACK)
-  const evModels = parseJsonContent(evContent, 'ev_models', EV_MODELS_FALLBACK)
-  const costSavings = parseJsonContent(evContent, 'cost_savings', COST_SAVINGS_FALLBACK)
-  const benefits = parseJsonContent(evContent, 'benefits', BENEFITS_FALLBACK)
+  // A CMS row that saved malformed JSON must degrade to the fallback list,
+  // never to a non-array that crashes .map().
+  const pickList = <T,>(value: T[], fallback: T[]): T[] => (Array.isArray(value) ? value : fallback)
+  const evBrands = pickList(parseJsonContent(evContent, 'ev_brands', EV_BRANDS_FALLBACK), EV_BRANDS_FALLBACK)
+  const evModels = pickList(parseJsonContent(evContent, 'ev_models', EV_MODELS_FALLBACK), EV_MODELS_FALLBACK)
+  const costSavings = pickList(parseJsonContent(evContent, 'cost_savings', COST_SAVINGS_FALLBACK), COST_SAVINGS_FALLBACK)
+  const benefits = pickList(parseJsonContent(evContent, 'benefits', BENEFITS_FALLBACK), BENEFITS_FALLBACK)
   // CMS: page key "ev", title "hero_image".
   const heroImage = resolveHeroImage('ev', getTextContent(evContent, 'hero_image'), '/hero-ev.jpg')
+
+  // Brand tiles used to claim fixed model counts that didn't exist — Audi,
+  // Porsche and Hyundai filtered to zero cards. Count the models for real.
+  const countFor = (brandName: string) =>
+    evModels.filter(m => m.name.toLowerCase().includes(brandName.toLowerCase())).length
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -112,7 +120,7 @@ export function Electric() {
   }
 
   const filteredModels = selectedBrand
-    ? evModels.filter(m => m.name.includes(selectedBrand))
+    ? evModels.filter(m => m.name.toLowerCase().includes(selectedBrand.toLowerCase()))
     : evModels
 
   return (
@@ -125,6 +133,7 @@ export function Electric() {
         overlay="left"
       />
 
+      {evBrands.length > 0 && (
       <Section tone="paper" space="sm">
         <SectionHeader
           label="Our EV partners"
@@ -150,14 +159,18 @@ export function Electric() {
                 )}
                 <span className={styles.brandText}>
                   <span className={styles.brandName}>{brand.name}</span>
-                  {brand.models ? <span className={styles.brandCount}>{brand.models} models</span> : null}
+                  {countFor(brand.name) > 0 ? (
+                    <span className={styles.brandCount}>{countFor(brand.name)} {countFor(brand.name) === 1 ? 'model' : 'models'}</span>
+                  ) : null}
                 </span>
               </button>
             )
           })}
         </div>
       </Section>
+      )}
 
+      {costSavings.length > 0 && (
       <Section tone="navy" space="sm">
         <div className={styles.savingsHead}>
           <p className={styles.kicker}>Running costs</p>
@@ -176,6 +189,7 @@ export function Electric() {
           Estimates for a typical Lagos owner. <Link to="/contact">Ask us to work it out for your usage</Link>.
         </p>
       </Section>
+      )}
 
       <Section tone="paper" space="md">
         <SectionHeader
@@ -198,7 +212,19 @@ export function Electric() {
               <Link to="/contact" key={m.name} className={styles.model}>
                 {m.img && (
                   <div className={styles.modelMedia}>
-                    <img src={m.img} alt="" loading="lazy" className={styles.modelImage} />
+                    <img
+                      src={m.img}
+                      alt=""
+                      loading="lazy"
+                      className={styles.modelImage}
+                      /* Third-party photo: if it 404s, hide the frame rather
+                         than show a broken image icon (style, not DOM removal,
+                         so React can still unmount it cleanly). */
+                      onError={e => {
+                        const frame = e.currentTarget.parentElement
+                        if (frame) frame.style.display = 'none'
+                      }}
+                    />
                   </div>
                 )}
                 <div className={styles.modelBody}>
@@ -216,6 +242,7 @@ export function Electric() {
         )}
       </Section>
 
+      {benefits.length > 0 && (
       <Section tone="warm" space="sm">
         <SectionHeader
           label="Why electric"
@@ -231,6 +258,7 @@ export function Electric() {
           ))}
         </ul>
       </Section>
+      )}
 
       <Section tone="paper" space="md">
         <div className={styles.enquiry} id="enquiry">

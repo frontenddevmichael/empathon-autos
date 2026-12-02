@@ -2,8 +2,8 @@
  * Mock order tracking engine.
  *
  * Pure client-side mock: any valid `EA-XXXXXX` reference deterministically
- * resolves to a fake order. Same reference always produces the same result,
- * so the flow feels real without any backend or persistence.
+ * resolves to a sample order. The UI labels the result as a preview — this
+ * is not connected to real orders yet.
  */
 
 export const ORDER_STAGES = [
@@ -27,8 +27,15 @@ export interface TrackedOrder {
 
 const REFERENCE_PATTERN = /^EA-(\d{6})$/
 
-/** Base date from which order dates are derived (kept stable across visits). */
-const BASE_DATE = new Date('2026-01-15T00:00:00Z')
+/** Sample orders are dated relative to now, so the preview never shows
+ *  dates stranded in the past. Placed three weeks ago, pickup nine weeks
+ *  after that. */
+const BASE_DATE = (() => {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() - 21)
+  d.setUTCHours(0, 0, 0, 0)
+  return d
+})()
 
 const VEHICLE_POOL: Array<{ make: string; model: string; colour: string; year: number }> = [
   { make: 'Toyota', model: 'Land Cruiser 300', colour: 'Pearl White', year: 2024 },

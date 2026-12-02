@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useMounted } from '@/hooks/useMounted'
@@ -10,47 +10,42 @@ import { PageHero } from '@/components/ui/PageHero'
 import { Container } from '@/components/layout/Container'
 import { VehicleCardSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { buildFacets, sortVehicles, sanitizeSearch, type Facets, type FacetSource } from '@/lib/inventory'
 import styles from './Inventory.module.css'
 import { config } from '@/lib/config'
 
 const PAGE_SIZE = 12
 const MAX_WITH_FILTERS = 200
 
-const MAKES = ['All Makes', 'Toyota', 'Honda', 'Mercedes-Benz', 'BMW', 'Lexus', 'Ford', 'Hyundai', 'Nissan', 'Audi', 'Porsche', 'Volkswagen']
-const BODY_TYPES = [
-  { value: '', label: 'All Body Types' },
-  { value: 'sedan', label: 'Sedan' }, { value: 'suv', label: 'SUV' },
-  { value: 'hatchback', label: 'Hatchback' }, { value: 'coupe', label: 'Coupe' },
-  { value: 'pickup', label: 'Pickup' }, { value: 'truck', label: 'Truck' },
-  { value: 'wagon', label: 'Wagon' }, { value: 'van', label: 'Van' },
-]
-const STATUS_OPTIONS = [
-  { value: '', label: 'All Statuses' },
-  { value: 'walk-in', label: 'In Stock' }, { value: 'pre-order', label: 'Pre-Order' },
-]
-const FUEL_TYPES = [
-  { value: '', label: 'All Fuel Types' },
-  { value: 'petrol', label: 'Petrol' }, { value: 'diesel', label: 'Diesel' },
-  { value: 'electric', label: 'Electric' }, { value: 'hybrid', label: 'Hybrid' },
-]
-const TRANSMISSIONS = [
-  { value: '', label: 'All Transmissions' },
-  { value: 'automatic', label: 'Automatic' }, { value: 'manual', label: 'Manual' },
-]
-const CONDITIONS = [
-  { value: '', label: 'All Conditions' },
-  { value: 'new', label: 'New' }, { value: 'used', label: 'Used' },
-  { value: 'certified-pre-owned', label: 'Certified Pre-Owned' },
-]
+const BODY_LABELS: Record<string, string> = {
+  sedan: 'Sedan', suv: 'SUV', hatchback: 'Hatchback', coupe: 'Coupe',
+  pickup: 'Pickup', truck: 'Truck', wagon: 'Wagon', van: 'Van',
+  convertible: 'Convertible',
+}
+const CONDITION_LABELS: Record<string, string> = {
+  new: 'New', used: 'Used', 'certified-pre-owned': 'Certified pre-owned',
+}
+const STATUS_LABELS: Record<string, string> = {
+  'walk-in': 'In stock', 'pre-order': 'Pre-order', reserved: 'Reserved',
+}
 const YEAR_RANGES = [
-  { value: '', label: 'All Years' },
-  { value: '2024-2026', label: '2024-2026 (Newest)' },
+  { value: '2024-2026', label: '2024-2026' },
   { value: '2022-2023', label: '2022-2023' },
   { value: '2020-2021', label: '2020-2021' },
   { value: '2018-2019', label: '2018-2019' },
   { value: '2015-2017', label: '2015-2017' },
-  { value: '0-2014', label: '2014 & Older' },
+  { value: '0-2014', label: '2014 & older' },
 ]
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest listed' },
+  { value: 'year', label: 'Year: newest' },
+  { value: 'price-asc', label: 'Price: low to high' },
+  { value: 'price-desc', label: 'Price: high to low' },
+]
+
+function capitalise(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
 
 interface FacetProps {
   label: string
@@ -90,6 +85,8 @@ export function Inventory() {
   const [total, setTotal] = useState(0)
   const [loadedAll, setLoadedAll] = useState(false)
   const [search, setSearch] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [fetchError, setFetchError] = useState<string | null>(null)
   const [make, setMake] = useState(searchParams.get('make') || '')
   const [bodyType, setBodyType] = useState('')
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || '')
@@ -97,19 +94,63 @@ export function Inventory() {
   const [transmission, setTransmission] = useState('')
   const [condition, setCondition] = useState('')
   const [yearRange, setYearRange] = useState('')
-  const [priceRange, setPriceRange] = useState('')
-  const [mileageRange, setMileageRange] = useState('')
+  const [exteriorColour, setExteriorColour] = useState('')
+  const [interiorColour, setInteriorColour] = useState('')
+  const [sort, setSort] = useState('newest')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [facets, setFacets] = useState<Facets>({ makes: [], bodies: [], fuels: [], transmissions: [], conditions: [], statuses: [], years: [], colours: [], interiorColours: [] })
+  const requestSeq = useRef(0)
 
-  const hasAnyFilter = Boolean(make || bodyType || statusFilter || fuelType || transmission || condition || yearRange || priceRange || mileageRange || search)
-  const activeFilterCount = [make, bodyType, statusFilter, fuelType, transmission, condition, yearRange, priceRange, mileageRange].filter(Boolean).length
-  const maxResults = hasAnyFilter ? MAX_WITH_FILTERS : PAGE_SIZE
+  const hasAnyFilter = Boolean(make || bodyType || statusFilter || fuelType || transmission || condition || yearRange || exteriorColour || interiorColour || search)
+  const activeFilterCount = [make, bodyType, statusFilter, fuelType, transmission, condition, yearRange, exteriorColour, interiorColour].filter(Boolean).length
+  // Sorting price or year has to happen after the fetch, so pull the full set
+  // (bounded by MAX_WITH_FILTERS) instead of one page.
+  const maxResults = hasAnyFilter || sort !== 'newest' ? MAX_WITH_FILTERS : PAGE_SIZE
+
+  // Facet options come from the cars on the lot, so a chip never leads to zero results.
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return
+    let active = true
+    ;(async () => {
+      const base = 'make,body_type,fuel_type,transmission,condition,status,year,colour'
+      let { data, error } = await supabase
+        .from('vehicles')
+        .select(`${base},interior_colour`)
+        .neq('status', 'sold')
+        .neq('status', 'draft')
+      if (error) {
+        // Migration 011 (interior_colour) not applied yet — degrade gracefully.
+        const retry = await supabase
+          .from('vehicles')
+          .select(base)
+          .neq('status', 'sold')
+          .neq('status', 'draft')
+        data = retry.data as typeof data
+        error = retry.error
+      }
+      if (!active || error || !data) return
+      setFacets(buildFacets(data as FacetSource[]))
+    })()
+    return () => { active = false }
+  }, [])
 
   // Reset pagination when filters change
-  useEffect(() => { setLoadedAll(false) }, [search, make, bodyType, statusFilter, fuelType, transmission, condition, yearRange, priceRange, mileageRange])
+  useEffect(() => { setLoadedAll(false) }, [search, make, bodyType, statusFilter, fuelType, transmission, condition, yearRange, exteriorColour, interiorColour, sort])
+
+  // Debounce the search box: one request per pause instead of per keystroke,
+  // which also keeps responses from arriving out of order.
+  useEffect(() => {
+    const value = sanitizeSearch(searchInput)
+    if (value === search) return
+    const timer = setTimeout(() => setSearch(value), 300)
+    return () => clearTimeout(timer)
+  }, [searchInput])
 
   const fetchVehicles = (append: boolean) => {
     if (!isSupabaseConfigured()) { setLoading(false); return }
+    // Anything that resolves after a newer request started is stale — drop it.
+    const seq = ++requestSeq.current
+    setFetchError(null)
     setLoading(true)
     ;(async () => {
       try {
@@ -118,44 +159,36 @@ export function Inventory() {
         let q = supabase.from('vehicles').select('*, media:vehicle_media(*)', { count: 'exact' })
           .neq('status', 'sold').neq('status', 'draft')
 
-        if (search) q = q.or(`make.ilike.%${search}%,model.ilike.%${search}%,trim.ilike.%${search}%`)
+        const term = sanitizeSearch(search)
+        if (term) q = q.or(`make.ilike.%${term}%,model.ilike.%${term}%,trim.ilike.%${term}%,description.ilike.%${term}%`)
         if (make) q = q.eq('make', make)
         if (bodyType) q = q.eq('body_type', bodyType)
         if (statusFilter) q = q.eq('status', statusFilter)
         if (fuelType) q = q.eq('fuel_type', fuelType)
         if (transmission) q = q.eq('transmission', transmission)
         if (condition) q = q.eq('condition', condition)
+        // ilike without wildcards is a case-insensitive equality match, so
+        // "white" and "White" rows both answer a "White" chip.
+        if (exteriorColour) q = q.ilike('colour', exteriorColour)
+        if (interiorColour) q = q.ilike('interior_colour', interiorColour)
 
         // Parse year range
         if (yearRange) {
           const [minYear, maxYear] = yearRange.split('-').map(Number)
-          if (minYear && maxYear) {
+          // `0-2014` is a valid range — 0 is falsy, so test for a number, not truthiness.
+          if (Number.isFinite(minYear) && Number.isFinite(maxYear)) {
             q = q.gte('year', minYear).lte('year', maxYear)
           }
         }
 
-        // Parse price range
-        if (priceRange) {
-          const [minPrice, maxPrice] = priceRange.split('-').map(Number)
-          if (minPrice && maxPrice) {
-            q = q.gte('price', minPrice).lte('price', maxPrice)
-          }
-        }
-
-        // Parse mileage range
-        if (mileageRange) {
-          const [minMileage, maxMileage] = mileageRange.split('-').map(Number)
-          if (minMileage && maxMileage) {
-            q = q.gte('mileage', minMileage).lte('mileage', maxMileage)
-          }
-        }
-
-        const { data, count } = await q.order('created_at', { ascending: false }).range(from, to)
-        if (!mounted.current) return
-        if (append && data) {
-          setVehicles(prev => [...prev, ...(data as unknown as (Vehicle & { media: VehicleMedia[] })[])])
-        } else if (data) {
-          setVehicles(data as unknown as (Vehicle & { media: VehicleMedia[] })[])
+        const { data, count, error } = await q.order('created_at', { ascending: false }).range(from, to)
+        if (!mounted.current || seq !== requestSeq.current) return
+        if (error) throw error
+        const rows = (data ?? []) as unknown as (Vehicle & { media: VehicleMedia[] })[]
+        if (append) {
+          setVehicles(prev => sortVehicles([...prev, ...rows], sort))
+        } else {
+          setVehicles(sortVehicles(rows, sort))
         }
         if (count !== null) {
           setTotal(count)
@@ -163,20 +196,24 @@ export function Inventory() {
         }
       } catch (err) {
         console.error('[Inventory] Failed to load vehicles:', err)
+        if (mounted.current && seq === requestSeq.current) {
+          setFetchError('We couldn\'t load vehicles just now. Check your connection and try again.')
+        }
       }
-      if (mounted.current) setLoading(false)
+      if (mounted.current && seq === requestSeq.current) setLoading(false)
     })()
   }
 
   useEffect(() => {
     if (!isSupabaseConfigured()) { setLoading(false); return }
     fetchVehicles(false)
-  }, [search, make, bodyType, statusFilter, fuelType, transmission, condition, yearRange, priceRange, mileageRange])
+  }, [search, make, bodyType, statusFilter, fuelType, transmission, condition, yearRange, exteriorColour, interiorColour, sort])
 
   const clearAll = () => {
-    setSearch(''); setMake(''); setBodyType(''); setStatusFilter('')
+    setSearch(''); setSearchInput('')
+    setMake(''); setBodyType(''); setStatusFilter('')
     setFuelType(''); setTransmission(''); setCondition('')
-    setYearRange(''); setPriceRange(''); setMileageRange('')
+    setYearRange(''); setExteriorColour(''); setInteriorColour('')
     setSearchParams({})
   }
   const hasMore = !loadedAll && vehicles.length < total
@@ -184,13 +221,33 @@ export function Inventory() {
   // Active filters as removable chips in the bar, so the state is always visible
   const activeChips = [
     make && { key: 'make', label: make, clear: () => setMake('') },
-    bodyType && { key: 'body', label: BODY_TYPES.find(b => b.value === bodyType)?.label ?? bodyType, clear: () => setBodyType('') },
-    statusFilter && { key: 'status', label: STATUS_OPTIONS.find(s => s.value === statusFilter)?.label ?? statusFilter, clear: () => setStatusFilter('') },
-    transmission && { key: 'transmission', label: TRANSMISSIONS.find(t => t.value === transmission)?.label ?? transmission, clear: () => setTransmission('') },
-    fuelType && { key: 'fuel', label: FUEL_TYPES.find(f => f.value === fuelType)?.label ?? fuelType, clear: () => setFuelType('') },
-    condition && { key: 'condition', label: condition.replace(/-/g, ' '), clear: () => setCondition('') },
+    bodyType && { key: 'body', label: BODY_LABELS[bodyType] ?? capitalise(bodyType), clear: () => setBodyType('') },
+    statusFilter && { key: 'status', label: STATUS_LABELS[statusFilter] ?? capitalise(statusFilter), clear: () => setStatusFilter('') },
+    transmission && { key: 'transmission', label: capitalise(transmission), clear: () => setTransmission('') },
+    fuelType && { key: 'fuel', label: capitalise(fuelType), clear: () => setFuelType('') },
+    condition && { key: 'condition', label: CONDITION_LABELS[condition] ?? capitalise(condition.replace(/-/g, ' ')), clear: () => setCondition('') },
     yearRange && { key: 'year', label: YEAR_RANGES.find(y => y.value === yearRange)?.label ?? yearRange, clear: () => setYearRange('') },
+    exteriorColour && { key: 'exterior', label: `Exterior: ${exteriorColour}`, clear: () => setExteriorColour('') },
+    interiorColour && { key: 'interior', label: `Interior: ${interiorColour}`, clear: () => setInteriorColour('') },
   ].filter((chip): chip is { key: string; label: string; clear: () => void } => Boolean(chip))
+
+  // Only facets with a real choice behind them. A field where every car shares
+  // one value (fuel, transmission, condition today) is not a filter.
+  const yearOptions = YEAR_RANGES.filter(range => {
+    const [minYear, maxYear] = range.value.split('-').map(Number)
+    return facets.years.some(year => year >= minYear && year <= maxYear)
+  })
+  const facetConfigs = [
+    { key: 'make', label: 'Make', value: make, onChange: setMake, options: facets.makes.map(m => ({ value: m, label: m })) },
+    { key: 'body', label: 'Body', value: bodyType, onChange: setBodyType, options: facets.bodies.map(b => ({ value: b, label: BODY_LABELS[b] ?? capitalise(b) })) },
+    { key: 'status', label: 'Status', value: statusFilter, onChange: setStatusFilter, options: facets.statuses.map(s => ({ value: s, label: STATUS_LABELS[s] ?? capitalise(s) })) },
+    { key: 'transmission', label: 'Transmission', value: transmission, onChange: setTransmission, options: facets.transmissions.map(t => ({ value: t, label: capitalise(t) })) },
+    { key: 'year', label: 'Year', value: yearRange, onChange: setYearRange, options: yearOptions },
+    { key: 'fuel', label: 'Fuel', value: fuelType, onChange: setFuelType, options: facets.fuels.map(f => ({ value: f, label: capitalise(f) })) },
+    { key: 'condition', label: 'Condition', value: condition, onChange: setCondition, options: facets.conditions.map(c => ({ value: c, label: CONDITION_LABELS[c] ?? capitalise(c.replace(/-/g, ' ')) })) },
+    { key: 'exterior', label: 'Exterior colour', value: exteriorColour, onChange: setExteriorColour, options: facets.colours.map(c => ({ value: c, label: c })) },
+    { key: 'interior', label: 'Interior colour', value: interiorColour, onChange: setInteriorColour, options: facets.interiorColours.map(c => ({ value: c, label: c })) },
+  ].filter(facet => facet.options.length > 1)
 
   return (
     <>
@@ -199,7 +256,7 @@ export function Inventory() {
         size="sm"
         align="center"
         label="Inventory"
-        title="Browse Our Collection"
+        title="Browse our collection"
         subtitle="Real cars. Real prices. Ready to drive."
       />
 
@@ -208,8 +265,8 @@ export function Inventory() {
           <div className={styles.barRow}>
             <div className={styles.searchInput}>
               <Input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={e => setSearchInput(e.target.value)}
                 placeholder="Search make or model"
                 aria-label="Search vehicles"
               />
@@ -224,6 +281,18 @@ export function Inventory() {
               {filtersOpen ? 'Hide filters' : 'Filters'}
               {activeFilterCount > 0 && <span className={styles.filterCount}>{activeFilterCount}</span>}
             </button>
+            <label className={styles.sortWrap}>
+              <span className="sr-only">Sort by</span>
+              <select
+                className={styles.sort}
+                value={sort}
+                onChange={e => setSort(e.target.value)}
+              >
+                {SORT_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
             <p className={styles.resultCount}>
               {loading ? 'Loading' : `${total} ${total === 1 ? 'vehicle' : 'vehicles'}`}
             </p>
@@ -244,13 +313,15 @@ export function Inventory() {
 
         {filtersOpen && (
           <div id="inventory-filters" className={styles.panel}>
-            <Facet label="Make" options={MAKES.map(m => ({ value: m === 'All Makes' ? '' : m, label: m }))} value={make} onChange={setMake} />
-            <Facet label="Body" options={BODY_TYPES} value={bodyType} onChange={setBodyType} />
-            <Facet label="Status" options={STATUS_OPTIONS} value={statusFilter} onChange={setStatusFilter} />
-            <Facet label="Transmission" options={TRANSMISSIONS} value={transmission} onChange={setTransmission} />
-            <Facet label="Year" options={YEAR_RANGES} value={yearRange} onChange={setYearRange} />
-            <Facet label="Fuel" options={FUEL_TYPES} value={fuelType} onChange={setFuelType} />
-            <Facet label="Condition" options={CONDITIONS} value={condition} onChange={setCondition} />
+            {facetConfigs.map(facet => (
+              <Facet
+                key={facet.key}
+                label={facet.label}
+                options={facet.options}
+                value={facet.value}
+                onChange={facet.onChange}
+              />
+            ))}
           </div>
         )}
 
@@ -261,6 +332,13 @@ export function Inventory() {
         <div className={styles.grid}>
           {loading ? (
             Array.from({ length: 6 }).map((_, i) => <VehicleCardSkeleton key={i} />)
+          ) : fetchError ? (
+            <EmptyState
+              className={styles.emptyState}
+              title="Couldn't load vehicles"
+              message={fetchError}
+              action={<Button variant="secondary" size="sm" onClick={() => fetchVehicles(false)}>Try again</Button>}
+            />
           ) : vehicles.length === 0 ? (
             <EmptyState
               className={styles.emptyState}

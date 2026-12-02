@@ -21,12 +21,6 @@ const navGroups: NavGroup[] = [
     children: [
       { to: '/inventory', label: 'Inventory' },
       { to: '/pre-order', label: 'Pre-Order' },
-      { to: '/auctions', label: 'Auctions' },
-    ],
-  },
-  {
-    label: 'Explore',
-    children: [
       { to: '/ev', label: 'Electric Vehicles' },
       { to: '/corporate', label: 'Corporate' },
     ],
@@ -39,7 +33,7 @@ const standaloneLinks: NavLink[] = [
 ]
 
 const accountLinks: NavLink[] = [
-  { to: '/register', label: 'Register to bid' },
+  { to: '/register', label: 'Register' },
   { to: '/dashboard', label: 'My dashboard' },
   { to: '/track-order', label: 'Track an order' },
 ]

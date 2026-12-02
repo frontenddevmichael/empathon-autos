@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatPrice, formatMileage } from '@/lib/format'
+import { formatPrice, mileageLabel } from '@/lib/format'
 import { lotTitle, lotYear, lotMileage, primaryLotImage, firstName } from '@/lib/auction'
 import { Badge } from '@/components/ui/Badge'
 import { AuctionTimer } from '@/components/ui/AuctionTimer'
@@ -63,7 +63,7 @@ export function AuctionLotCard({ lot, variant = 'live' }: AuctionLotCardProps) {
 
           <p className={styles.spec}>
             {variant === 'live'
-              ? [year, formatMileage(lotMileage(lot))].filter(Boolean).join(' · ')
+              ? [year, mileageLabel(lotMileage(lot) ?? 0)].filter(Boolean).join(' · ')
               : `Closed ${new Date(lot.closes_at).toLocaleDateString()}`}
           </p>
 

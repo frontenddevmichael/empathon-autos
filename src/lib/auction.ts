@@ -64,9 +64,10 @@ export function lotYear(lot: Lot): number | null {
   return lot.year || lot.vehicles?.year || null
 }
 
-/** Mileage for a lot, falling back to the linked vehicle. */
-export function lotMileage(lot: Lot): number {
-  return lot.mileage || lot.vehicles?.mileage || 0
+/** Mileage for a lot, falling back to the linked vehicle. Null when never recorded. */
+export function lotMileage(lot: Lot): number | null {
+  const km = lot.mileage || lot.vehicles?.mileage || 0
+  return km > 0 ? km : null
 }
 
 /** Primary lot image — lot media wins over the linked vehicle's media. */
