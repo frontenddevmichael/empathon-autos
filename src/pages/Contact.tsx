@@ -78,7 +78,11 @@ export function Contact() {
             <dl className={styles.rows}>
               <div className={styles.row}>
                 <dt>Visit</dt>
-                <dd>{config.company.address}</dd>
+                <dd>
+                  <a href={config.company.mapsLink} target="_blank" rel="noopener noreferrer">
+                    {config.company.address}
+                  </a>
+                </dd>
               </div>
               <div className={styles.row}>
                 <dt>Call</dt>

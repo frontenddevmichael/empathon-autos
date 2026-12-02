@@ -264,6 +264,10 @@ export function VehicleDetail() {
               <button type="button" className={styles.textAction} onClick={() => setLeadType('test-drive')}>
                 Book a test drive
               </button>
+              <p className={styles.enquireHint}>
+                Send us a note about this car and we&rsquo;ll reply with availability, the
+                final price and delivery options — no obligation.
+              </p>
             </aside>
 
             <div className={styles.details}>

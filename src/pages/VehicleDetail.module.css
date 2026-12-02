@@ -202,6 +202,14 @@
   color: var(--ink);
 }
 
+/* What happens after an enquiry — sets expectations under the actions */
+.enquireHint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--stone);
+}
+
 /* ── Details ── */
 .details {
   grid-area: details;

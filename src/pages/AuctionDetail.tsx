@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { supabase } from '@/lib/supabase'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
-import { formatPrice, formatMileage } from '@/lib/format'
+import { formatPrice, formatMileage, mileageLabel } from '@/lib/format'
 import { getLotDeadline, computeBidIncrement, SEVERITY_META, GRADE_META, firstName, lotTitle } from '@/lib/auction'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -214,6 +214,7 @@ export function AuctionDetail() {
   const reserveMet = lot.reserve_price > 0 && lot.current_bid >= lot.reserve_price
   const hasReserve = lot.reserve_price > 0
   const nextIncrement = computeBidIncrement(lot.current_bid, lot.bid_increment)
+  const mileageText = mileageLabel(mileage)
 
   // Buy Now logic: show button only if buy_now_price is set AND current bid is below it
   const hasBuyNow = (lot as any).buy_now_price != null && (lot as any).buy_now_price > 0
@@ -222,7 +223,11 @@ export function AuctionDetail() {
 
   const siteUrl = import.meta.env.VITE_SITE_URL || 'https://www.emphatonautos.com'
   const auctionTitle = `${title} Auction | Empathon Autos`
-  const auctionDesc = `Bidding on a ${title} (${year || 'year TBD'}). Current bid: ${formatPrice(lot.current_bid)}. ${formatMileage(mileage)}, ${transmission}.`
+  const auctionDesc = [
+    `Bidding on a ${title} (${year || 'year TBD'}). Current bid: ${formatPrice(lot.current_bid)}.`,
+    mileageText,
+    transmission,
+  ].filter(Boolean).join(', ')
   const auctionImg = active?.url || '/og-image.jpg'
   const winner = lot.status === 'sold' ? firstName(lot.winner_name) : null
 
@@ -230,7 +235,7 @@ export function AuctionDetail() {
     ['Make', lot.make || lot.vehicles?.make || 'Not stated'],
     ['Model', lot.model || lot.vehicles?.model || 'Not stated'],
     ['Year', year ? String(year) : 'Not stated'],
-    ['Mileage', formatMileage(mileage)],
+    ...(mileage > 0 ? [['Mileage', formatMileage(mileage)] as [string, string]] : []),
     ['Transmission', transmission],
     ['Fuel', fuel],
     ['Colour', colour],
@@ -343,7 +348,7 @@ export function AuctionDetail() {
             <div className={`${styles.panel} ${styles.bidPanel}`}>
               <Badge variant={isOpen ? 'live' : lot.status === 'sold' ? 'sold' : 'draft'} label={isOpen ? 'Live' : lot.status} />
               <h1 className={styles.title}>{title}</h1>
-              <p className={styles.subtitle}>{year ? `${year} · ` : ''}{formatMileage(mileage)}</p>
+              <p className={styles.subtitle}>{[year, mileageText].filter(Boolean).join(' · ')}</p>
 
               {lot.status === 'sold' ? (
                 <div className={styles.priceBox}>
