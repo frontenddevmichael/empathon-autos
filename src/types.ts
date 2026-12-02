@@ -25,6 +25,7 @@ export interface Vehicle {
   transmission: Transmission
   fuel_type: FuelType
   colour: string
+  interior_colour: string | null
   body_type: BodyType
   description: string | null
   features: string[]

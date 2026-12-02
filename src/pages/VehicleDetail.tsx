@@ -129,7 +129,8 @@ export function VehicleDetail() {
     { label: 'Transmission', value: titleCase(vehicle.transmission) },
     { label: 'Fuel', value: titleCase(vehicle.fuel_type) },
     { label: 'Body', value: titleCase(vehicle.body_type) },
-    vehicle.colour ? { label: 'Colour', value: vehicle.colour } : null,
+    vehicle.colour ? { label: 'Exterior colour', value: vehicle.colour } : null,
+    vehicle.interior_colour ? { label: 'Interior colour', value: vehicle.interior_colour } : null,
     { label: 'Condition', value: titleCase(vehicle.condition) },
     { label: 'Status', value: statusLabel[vehicle.status] ?? titleCase(vehicle.status) },
   ]

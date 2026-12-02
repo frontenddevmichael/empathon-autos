@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildFacets, sortVehicles, type FacetSource } from '@/lib/inventory'
+import { buildFacets, sortVehicles, sanitizeSearch, type FacetSource } from '@/lib/inventory'
 
 const row = (overrides: Partial<FacetSource>): FacetSource => ({
   make: 'Toyota',
@@ -43,6 +43,36 @@ describe('buildFacets', () => {
     const facets = buildFacets([row({}), row({})])
     expect(facets.fuels).toEqual(['petrol'])
     expect(facets.transmissions).toEqual(['automatic'])
+  })
+
+  it('dedupes exterior and interior colours case-insensitively', () => {
+    const facets = buildFacets([
+      row({ colour: 'White' }),
+      row({ colour: 'white' }),
+      row({ colour: 'Black', interior_colour: 'Tan' }),
+      row({ interior_colour: 'tan' }),
+    ])
+    expect(facets.colours).toEqual(['Black', 'White'])
+    expect(facets.interiorColours).toEqual(['Tan'])
+  })
+})
+
+describe('sanitizeSearch', () => {
+  it('leaves normal queries untouched', () => {
+    expect(sanitizeSearch('Mercedes GLE')).toBe('Mercedes GLE')
+  })
+
+  it('removes characters that break a PostgREST or() filter', () => {
+    expect(sanitizeSearch('foo,bar(baz)')).toBe('foo bar baz')
+  })
+
+  it('removes ilike wildcards so % matches nothing extra', () => {
+    expect(sanitizeSearch('x%')).toBe('x')
+    expect(sanitizeSearch('4_matic')).toBe('4 matic')
+  })
+
+  it('collapses whitespace and trims', () => {
+    expect(sanitizeSearch('  Toyota   Highlander  ')).toBe('Toyota Highlander')
   })
 })
 
