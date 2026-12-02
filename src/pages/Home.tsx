@@ -86,7 +86,11 @@ export function Home() {
 
   // Stats and testimonials render only from real rows. No invented numbers,
   // no fallback quotes: an empty table means an absent section, not fake proof.
-  const stats = parseJsonContent<Stat>(homeContent, 'stats', [])
+  // Entries are validated too — a malformed CMS row must not reach the
+  // counter (a missing `target` would throw inside toFixed).
+  const rawStats = parseJsonContent<Stat>(homeContent, 'stats', [])
+  const stats = (Array.isArray(rawStats) ? rawStats : [])
+    .filter(s => s && typeof s.target === 'number' && Number.isFinite(s.target))
   const publishedTestimonials = testimonialsLoaded ? testimonials : []
 
   const loadVehicles = () => {
