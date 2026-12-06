@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase, getOtpClient, isSupabaseConfigured } from '@/lib/supabase'
 import { Input, TextArea } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -141,6 +141,8 @@ export function KYCRegistration() {
   const phoneRef = useRef<HTMLInputElement>(null)
   const consentRef = useRef<HTMLInputElement>(null)
 
+  const navigate = useNavigate()
+
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm(f => ({ ...f, [key]: value }))
     if (errors[key as keyof Errors]) setErrors(p => ({ ...p, [key]: undefined }))
@@ -184,7 +186,11 @@ export function KYCRegistration() {
           setLinkSent(false)
           saveVerified(email)
           saveDraft({ ...(readDraft() ?? EMPTY_FORM), email })
+          // Email verified — hand the session to the main client and take the
+          // buyer to their dashboard, where auctions, inventory and updates are tracked.
+          await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
           await otp.auth.signOut().catch(() => {})
+          navigate('/dashboard')
         } else {
           setLinkError('That verification link is invalid or has expired. Send a new one below.')
         }

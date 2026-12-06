@@ -73,6 +73,7 @@ const NotFound = namedLazy(() => import('@/pages/NotFound'), 'NotFound')
 // New pages
 const UserDashboard = namedLazy(() => import('@/pages/UserDashboard'), 'UserDashboard')
 const KYCRegistration = namedLazy(() => import('@/pages/KYCRegistration'), 'KYCRegistration')
+const Login = namedLazy(() => import('@/pages/Login'), 'Login')
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -125,6 +126,7 @@ export function App() {
           {/* New Routes */}
           <Route path="/dashboard" element={<PublicLayout><Lazy cmp={UserDashboard} /></PublicLayout>} />
           <Route path="/register" element={<PublicLayout><Lazy cmp={KYCRegistration} /></PublicLayout>} />
+          <Route path="/login" element={<PublicLayout><Lazy cmp={Login} /></PublicLayout>} />
 
           <Route path="/admin/login" element={<Suspense fallback={<LoadingScreen />}><AdminLogin /></Suspense>} />
           <Route path="/admin" element={<AdminGuard><AdminLayout /></AdminGuard>}>

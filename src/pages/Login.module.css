@@ -1,0 +1,140 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  align-items: start;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  position: relative;
+  max-width: 640px;
+}
+
+.group {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.legend {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--stone);
+  padding: 0;
+  margin-bottom: var(--space-1);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+  width: 100%;
+}
+
+.hint {
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--stone);
+  margin: 0;
+}
+
+.verify {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.verifyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.verifyHint {
+  font-size: var(--text-sm);
+  color: var(--stone);
+}
+
+.verifyNote {
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--stone);
+}
+
+.verified {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--success);
+}
+
+.change {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.error {
+  font-size: var(--text-sm);
+  color: var(--error);
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+.aside {
+  position: sticky;
+  top: calc(var(--nav-height, 72px) + var(--space-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.asideLabel {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.asideText {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--stone);
+}
+
+.asideText a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .aside {
+    position: static;
+  }
+}
