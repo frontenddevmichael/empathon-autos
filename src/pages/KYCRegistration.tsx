@@ -244,8 +244,8 @@ export function KYCRegistration() {
             </ul>
             <p className={styles.asideText}>
               Browsing and enquiring never need an account — this just helps us help you faster. Questions
-              about what we ask for? <Link to="/faq#nin">Read how verification works</Link> or{' '}
-              <Link to="/contact">talk to us</Link> before you submit.
+              before you submit? <Link to="/faq">Read our FAQs</Link> or{' '}
+              <Link to="/contact">talk to us</Link>.
             </p>
           </aside>
         </div>

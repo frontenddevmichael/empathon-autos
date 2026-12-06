@@ -13,68 +13,6 @@ interface QA {
   a: ReactNode
 }
 
-const NIN_QUESTIONS: QA[] = [
-  {
-    q: 'Do I need a NIN to browse, enquire or register?',
-    a: (
-      <p>
-        No. NIN has been removed from every form on this site. Browsing the inventory, asking a question,
-        registering your interest and pre-ordering only need your name, email and phone number.
-      </p>
-    ),
-  },
-  {
-    q: 'Do you ask for a NIN at any point?',
-    a: (
-      <p>
-        No. We do not use NIN as a validation step and we do not collect or store NINs. If one is mentioned in
-        a message, it is not copied into your record or used to verify you.
-      </p>
-    ),
-  },
-  {
-    q: 'So how do you verify a buyer?',
-    a: (
-      <p>
-        Through ordinary commercial checks: we confirm your contact details, agree the vehicle and price in
-        writing, and match payment to the order. For a company purchase we use the company&rsquo;s registration
-        details instead.
-      </p>
-    ),
-  },
-  {
-    q: 'What about the ID needed to register the car in my name?',
-    a: (
-      <p>
-        Vehicle registration and ownership transfer are handled with the licensing authority, which may ask
-        for identification as part of that paperwork. That happens at the purchase stage, never on this
-        website, and is limited to what the authority actually requires. Ask us for the exact list before you
-        commit.
-      </p>
-    ),
-  },
-  {
-    q: 'Why was NIN removed?',
-    a: (
-      <p>
-        Because it was not needed to sell a car. Holding sensitive ID numbers created risk without helping you
-        buy, and fewer fields make enquiries faster. You can read the details in our{' '}
-        <Link to="/privacy">privacy policy</Link>.
-      </p>
-    ),
-  },
-  {
-    q: 'Can I buy through a company instead?',
-    a: (
-      <p>
-        Yes. Company purchases use the company&rsquo;s registration documents and the authorised
-        signatory&rsquo;s details. <Link to="/corporate">Corporate sales</Link> can walk you through the exact
-        list.
-      </p>
-    ),
-  },
-]
-
 const AUCTION_QUESTIONS: QA[] = [
   {
     q: 'How do I take part in an auction?',
@@ -174,8 +112,8 @@ function QuestionList({ items }: { items: QA[] }) {
 }
 
 export function FAQ() {
-  // Deep links like /faq#nin arrive after the lazy route mounts; wait for the
-  // global "scroll to top" pass, then jump to the requested section.
+  // Deep links like /faq#auctions arrive after the lazy route mounts; wait for
+  // the global "scroll to top" pass, then jump to the requested section.
   useEffect(() => {
     const hash = window.location.hash
     if (!hash) return
@@ -189,20 +127,11 @@ export function FAQ() {
     <>
       <PageHero
         label="Help"
-        title="NIN, auctions and how buying works"
-        subtitle="Plain answers to the questions we get most — before you spend a naira or share a document."
+        title="Auctions and how buying works"
+        subtitle="Plain answers on bidding, payment, inspection and delivery — before you spend a naira."
         images={[{ url: '/hero-contact.jpg' }]}
         overlay="left"
       />
-
-      <Section tone="paper" space="md" id="nin">
-        <SectionHeader
-          label="Identity checks"
-          title="NIN: what we actually do"
-          desc="Short answer — we don't collect it, and you never need it to use this site."
-        />
-        <QuestionList items={NIN_QUESTIONS} />
-      </Section>
 
       <Section tone="warm" space="md" id="auctions">
         <SectionHeader
