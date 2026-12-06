@@ -15,49 +15,51 @@ interface QA {
 
 const NIN_QUESTIONS: QA[] = [
   {
-    q: 'Do I need a NIN to browse or enquire?',
+    q: 'Do I need a NIN to browse, enquire or register?',
     a: (
       <p>
-        No. Browsing the inventory, asking a question or booking a viewing never needs a National
-        Identification Number. We only ask for identification once you decide to buy or register a vehicle.
+        No. NIN has been removed from every form on this site. Browsing the inventory, asking a question,
+        registering your interest and pre-ordering only need your name, email and phone number.
       </p>
     ),
   },
   {
-    q: 'When is a NIN or ID actually required?',
+    q: 'Do you ask for a NIN at any point?',
     a: (
       <p>
-        At the point of purchase, registration and ownership transfer. Nigerian vehicle registration and
-        transfer rules require the buyer&rsquo;s identity to be verified, so we collect a valid NIN slip (or
-        another accepted government ID) then — not before.
+        No. We do not use NIN as a validation step and we do not collect or store NINs. If one is mentioned in
+        a message, it is not copied into your record or used to verify you.
       </p>
     ),
   },
   {
-    q: 'What exactly do you collect, and why?',
+    q: 'So how do you verify a buyer?',
     a: (
-      <>
-        <p>At the buying stage we collect only what the paperwork needs:</p>
-        <ol>
-          <li>Your full legal name and contact details.</li>
-          <li>A valid government ID (NIN slip, passport or driver&rsquo;s licence).</li>
-          <li>The vehicle and payment details for the transaction.</li>
-        </ol>
-        <p>
-          This lets us register and transfer the vehicle in your name and protects both sides from fraud.
-          We never ask for your NIN on a public enquiry form.
-        </p>
-      </>
+      <p>
+        Through ordinary commercial checks: we confirm your contact details, agree the vehicle and price in
+        writing, and match payment to the order. For a company purchase we use the company&rsquo;s registration
+        details instead.
+      </p>
     ),
   },
   {
-    q: 'How is my ID information stored?',
+    q: 'What about the ID needed to register the car in my name?',
     a: (
       <p>
-        Identity documents are handled separately from ordinary enquiry messages, with access limited to the
-        team members completing your transaction. We do not post them publicly, sell them, or share them with
-        third parties beyond the registration authority that requires them. You can ask us to delete copies
-        once your transaction and any legal retention period are complete.
+        Vehicle registration and ownership transfer are handled with the licensing authority, which may ask
+        for identification as part of that paperwork. That happens at the purchase stage, never on this
+        website, and is limited to what the authority actually requires. Ask us for the exact list before you
+        commit.
+      </p>
+    ),
+  },
+  {
+    q: 'Why was NIN removed?',
+    a: (
+      <p>
+        Because it was not needed to sell a car. Holding sensitive ID numbers created risk without helping you
+        buy, and fewer fields make enquiries faster. You can read the details in our{' '}
+        <Link to="/privacy">privacy policy</Link>.
       </p>
     ),
   },
@@ -65,8 +67,9 @@ const NIN_QUESTIONS: QA[] = [
     q: 'Can I buy through a company instead?',
     a: (
       <p>
-        Yes. Company purchases use the company&rsquo;s registration documents and the authorised signatory&rsquo;s
-        ID. <Link to="/corporate">Corporate sales</Link> can walk you through the exact list.
+        Yes. Company purchases use the company&rsquo;s registration documents and the authorised
+        signatory&rsquo;s details. <Link to="/corporate">Corporate sales</Link> can walk you through the exact
+        list.
       </p>
     ),
   },
@@ -195,8 +198,8 @@ export function FAQ() {
       <Section tone="paper" space="md" id="nin">
         <SectionHeader
           label="Identity checks"
-          title="The NIN process, explained"
-          desc="What we ask for, when we ask for it, and why."
+          title="NIN: what we actually do"
+          desc="Short answer — we don't collect it, and you never need it to use this site."
         />
         <QuestionList items={NIN_QUESTIONS} />
       </Section>

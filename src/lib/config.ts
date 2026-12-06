@@ -41,12 +41,11 @@ export const config = {
   /**
    * Social profiles. Only accounts we actually have are listed here — empty
    * entries are omitted from the footer, so a visitor never sees a dead button.
-   * Add TikTok / X once the official handles are confirmed.
    */
   social: {
-    instagram: 'https://www.instagram.com/empathonautos/',
-    facebook: 'https://www.facebook.com/empathonautos',
-    tiktok: '',
+    instagram: 'https://www.instagram.com/empathon_autos/',
+    facebook: 'https://www.facebook.com/p/Empathonautos-61589011127872/',
+    tiktok: 'https://www.tiktok.com/tag/empathon_autos',
     x: '',
   },
 
