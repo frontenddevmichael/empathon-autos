@@ -11,6 +11,7 @@ import { VehicleCardSkeleton } from '@/components/ui/Skeleton'
 import { useMounted } from '@/hooks/useMounted'
 import { useSiteContent, parseJsonContent, getTextContent } from '@/hooks/useSiteContent'
 import { resolveHeroImage } from '@/lib/heroImage'
+import { isValidEmail, normaliseEmail } from '@/lib/validation'
 import type { Vehicle, VehicleMedia } from '@/types'
 import styles from './PreOrder.module.css'
 
@@ -22,8 +23,6 @@ const STEPS_FALLBACK = [
 ]
 
 type Errors = { name?: string; email?: string; phone?: string; form?: string }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function PreOrder() {
   const mounted = useMounted()
@@ -68,7 +67,7 @@ export function PreOrder() {
     const next: Errors = {}
     if (!form.name.trim()) next.name = 'Please enter your name.'
     if (!form.email.trim()) next.email = 'Please enter your email.'
-    else if (!EMAIL_RE.test(form.email.trim())) next.email = 'That email address doesn\u2019t look right.'
+    else if (!isValidEmail(form.email)) next.email = 'That email address doesn\u2019t look right.'
     if (!form.phone.trim()) next.phone = 'Please add a phone number so we can call you.'
     setErrors(next)
     if (Object.keys(next).length > 0) return
@@ -81,7 +80,7 @@ export function PreOrder() {
     const { error } = await supabase.from('leads').insert({
       type: 'pre-order',
       name: form.name.trim(),
-      email: form.email.trim(),
+      email: normaliseEmail(form.email),
       phone: form.phone.trim(),
       message: `Pre-order request. Make: ${form.make.trim() || 'Any'}, Model: ${form.model.trim() || 'Any'}. ${form.notes.trim()}`.trim(),
       source_page: '/pre-order',

@@ -10,7 +10,7 @@ import { PageHero } from '@/components/ui/PageHero'
 import { Container } from '@/components/layout/Container'
 import { VehicleCardSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { buildFacets, sortVehicles, sanitizeSearch, type Facets, type FacetSource } from '@/lib/inventory'
+import { buildFacets, sortVehicles, sanitizeSearch, toggleFacet, type Facets, type FacetSource } from '@/lib/inventory'
 import styles from './Inventory.module.css'
 import { config } from '@/lib/config'
 
@@ -59,15 +59,22 @@ function Facet({ label, options, value, onChange }: FacetProps) {
     <div className={styles.facet} role="group" aria-label={label}>
       <span className={styles.facetLabel}>{label}</span>
       <div className={styles.chips}>
-        {/* No "All" pill: unfiltered is the absence of a choice, not a choice.
-            Removing a filter happens on its chip in the bar above. */}
+        {/* A selected chip clears itself when tapped again, and an explicit
+            "All" chip appears while the facet is active. That lets a buyer drop
+            one filter (say Make) and keep the others (say SUV), instead of
+            being forced to switch it to a different value. */}
+        {value && (
+          <button type="button" className={styles.chip} onClick={() => onChange('')}>
+            All
+          </button>
+        )}
         {options.filter(option => option.value !== '').map(option => (
           <button
             key={option.value || 'all'}
             type="button"
             aria-pressed={value === option.value}
             className={value === option.value ? styles.chipOn : styles.chip}
-            onClick={() => onChange(option.value)}
+            onClick={() => onChange(toggleFacet(value, option.value))}
           >
             {option.label}
           </button>

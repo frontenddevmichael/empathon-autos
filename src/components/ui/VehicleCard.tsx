@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Vehicle } from '@/types'
 import { formatPrice, mileageLabel } from '@/lib/format'
 import { Badge } from './Badge'
+import { VehicleImageFallback } from './VehicleImageFallback'
 import styles from './VehicleCard.module.css'
 
 const statusBadge: Record<string, 'available' | 'pre-order' | 'sold' | 'draft' | 'live'> = {
@@ -58,7 +59,7 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
             onError={() => setBroken(true)}
           />
         ) : (
-          <span className={styles.placeholder}>Photo coming soon</span>
+          <VehicleImageFallback label={`${name} — photo unavailable`} />
         )}
       </Link>
 

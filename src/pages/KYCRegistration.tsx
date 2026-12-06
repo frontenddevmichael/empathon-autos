@@ -7,11 +7,11 @@ import { Section } from '@/components/layout/Section'
 import { PageHero } from '@/components/ui/PageHero'
 import { useRateLimit } from '@/hooks/useRateLimit'
 import { config } from '@/lib/config'
+import { isValidEmail, normaliseEmail } from '@/lib/validation'
 import styles from './KYCRegistration.module.css'
 
 type Errors = { fullName?: string; email?: string; phone?: string; consent?: string; form?: string }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Nigerian formats: 0XXXXXXXXXX, +234XXXXXXXXXX, 234XXXXXXXXXX
 const PHONE_RE = /^(?:\+?234|0)[789][01]\d{8}$/
 
@@ -58,7 +58,7 @@ export function KYCRegistration() {
     const next: Errors = {}
     if (!form.fullName.trim()) next.fullName = 'Please enter your full name.'
     if (!form.email.trim()) next.email = 'Please enter your email.'
-    else if (!EMAIL_RE.test(form.email.trim())) next.email = 'That email address doesn\u2019t look right.'
+    else if (!isValidEmail(form.email)) next.email = 'That email address doesn\u2019t look right.'
     const phoneDigits = form.phone.replace(/[\s\-()]/g, '')
     if (!phoneDigits) next.phone = 'Please add a phone number.'
     else if (!PHONE_RE.test(phoneDigits)) next.phone = 'Enter a valid Nigerian number, e.g. 0802 339 2388.'
@@ -93,7 +93,7 @@ export function KYCRegistration() {
       const { error } = await supabase.from('leads').insert({
         type: 'enquiry',
         name: form.fullName.trim(),
-        email: form.email.trim(),
+        email: normaliseEmail(form.email),
         phone: form.phone.trim(),
         company: form.company.trim() || null,
         message: `Registration. Occupation: ${form.occupation.trim() || 'N/A'}, Address: ${form.address.trim() || 'N/A'}, How heard: ${form.howHeard.trim() || 'N/A'}`,
@@ -243,7 +243,9 @@ export function KYCRegistration() {
               {WHY.map(item => <li key={item}>{item}</li>)}
             </ul>
             <p className={styles.asideText}>
-              Browsing and enquiring never need an account — this just helps us help you faster. Questions about what we ask for? <Link to="/contact">Talk to us</Link> before you submit.
+              Browsing and enquiring never need an account — this just helps us help you faster. Questions
+              about what we ask for? <Link to="/faq#nin">Read how verification works</Link> or{' '}
+              <Link to="/contact">talk to us</Link> before you submit.
             </p>
           </aside>
         </div>

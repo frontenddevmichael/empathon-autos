@@ -18,6 +18,7 @@ const footerLinks: Record<string, FooterLink[]> = {
   Company: [
     { to: '/about', label: 'About Us' },
     { to: '/contact', label: 'Contact' },
+    { to: '/faq', label: 'FAQs' },
     { to: '/privacy', label: 'Privacy Policy' },
     { to: '/terms', label: 'Terms of Use' },
   ],

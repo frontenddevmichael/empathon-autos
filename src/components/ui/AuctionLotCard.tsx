@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { formatPrice, mileageLabel } from '@/lib/format'
 import { lotTitle, lotYear, lotMileage, primaryLotImage, firstName } from '@/lib/auction'
 import { Badge } from '@/components/ui/Badge'
+import { VehicleImageFallback } from '@/components/ui/VehicleImageFallback'
 import { AuctionTimer } from '@/components/ui/AuctionTimer'
 import type { Lot } from '@/types'
 import styles from './AuctionLotCard.module.css'
@@ -47,7 +48,7 @@ export function AuctionLotCard({ lot, variant = 'live' }: AuctionLotCardProps) {
               decoding="async"
             />
           ) : (
-            <div className={styles.placeholder}>Photo coming soon</div>
+            <VehicleImageFallback label={`${title} — photo unavailable`} />
           )}
         </div>
 

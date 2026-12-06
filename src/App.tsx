@@ -61,6 +61,7 @@ const AuctionDetail = namedLazy(() => import('@/pages/AuctionDetail'), 'AuctionD
 const Corporate = namedLazy(() => import('@/pages/Corporate'), 'Corporate')
 const About = namedLazy(() => import('@/pages/About'), 'About')
 const Contact = namedLazy(() => import('@/pages/Contact'), 'Contact')
+const FAQ = namedLazy(() => import('@/pages/FAQ'), 'FAQ')
 const Blog = namedLazy(() => import('@/pages/Blog'), 'Blog')
 const BlogPost = namedLazy(() => import('@/pages/BlogPost'), 'BlogPost')
 const Privacy = namedLazy(() => import('@/pages/Privacy'), 'Privacy')
@@ -115,6 +116,7 @@ export function App() {
           <Route path="/corporate" element={<PublicLayout><Lazy cmp={Corporate} /></PublicLayout>} />
           <Route path="/about" element={<PublicLayout><Lazy cmp={About} /></PublicLayout>} />
           <Route path="/contact" element={<PublicLayout><Lazy cmp={Contact} /></PublicLayout>} />
+          <Route path="/faq" element={<PublicLayout><Lazy cmp={FAQ} /></PublicLayout>} />
           <Route path="/blog" element={<PublicLayout><Lazy cmp={Blog} /></PublicLayout>} />
           <Route path="/blog/:slug" element={<PublicLayout><Lazy cmp={BlogPost} /></PublicLayout>} />
           <Route path="/privacy" element={<PublicLayout><Lazy cmp={Privacy} /></PublicLayout>} />

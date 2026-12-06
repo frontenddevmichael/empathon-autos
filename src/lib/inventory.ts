@@ -77,6 +77,15 @@ export function buildFacets(rows: FacetSource[]): Facets {
 }
 
 /**
+ * Facet chips behave like a toggle: tapping an unselected option selects it,
+ * tapping the selected option clears it. Somewhere to land matters — before
+ * this, picking Mercedes + SUV left no way to drop just Mercedes.
+ */
+export function toggleFacet(current: string, clicked: string): string {
+  return current === clicked ? '' : clicked
+}
+
+/**
  * The search box is interpolated into a PostgREST `or(...)` filter, where
  * commas and parentheses break the logic tree and % / _ act as wildcards.
  * Strip those so any typed query is safe and matches literally.

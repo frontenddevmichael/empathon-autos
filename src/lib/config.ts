@@ -38,10 +38,14 @@ export const config = {
     siteUrl: 'https://www.emphatonautos.com',
   },
 
-  /** Social profiles — any URL left empty shows as a muted icon in the footer */
+  /**
+   * Social profiles. Only accounts we actually have are listed here — empty
+   * entries are omitted from the footer, so a visitor never sees a dead button.
+   * Add TikTok / X once the official handles are confirmed.
+   */
   social: {
-    instagram: '', // e.g. 'https://instagram.com/empathonautos'
-    facebook: '',  // e.g. 'https://facebook.com/empathonautos'
+    instagram: 'https://www.instagram.com/empathonautos/',
+    facebook: 'https://www.facebook.com/empathonautos',
     tiktok: '',
     x: '',
   },

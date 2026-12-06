@@ -47,6 +47,7 @@ const staticPages = [
   { loc: '/about', priority: 0.6 },
   { loc: '/blog', priority: 0.6 },
   { loc: '/contact', priority: 0.6 },
+  { loc: '/faq', priority: 0.6 },
   { loc: '/privacy', priority: 0.3 },
   { loc: '/terms', priority: 0.3 },
   // /auctions is intentionally absent: the auction feature is not linked

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { SpecTable, type SpecRow } from '@/components/ui/SpecTable'
 import { VehicleCard } from '@/components/ui/VehicleCard'
+import { VehicleImageFallback } from '@/components/ui/VehicleImageFallback'
 import { VehicleCardSkeleton } from '@/components/ui/Skeleton'
 import { Container } from '@/components/layout/Container'
 import { LeadForm } from '@/components/LeadForm'
@@ -41,7 +42,12 @@ export function VehicleDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [activeImg, setActiveImg] = useState(0)
+  const [imageError, setImageError] = useState(false)
   const [leadType, setLeadType] = useState<LeadType | null>(null)
+
+  // A broken Drive/Storage URL should fall back to the branded tile, not a
+  // broken-image icon. Retry whenever the visitor picks another photo.
+  useEffect(() => { setImageError(false) }, [activeImg, id])
 
   useEffect(() => {
     if (!id) { setLoading(false); return }
@@ -200,15 +206,16 @@ export function VehicleDetail() {
           <div className={styles.body}>
             <div className={styles.gallery}>
               <div className={styles.frame}>
-                {activeImage ? (
+                {activeImage && !imageError ? (
                   <img
                     src={activeImage.url}
                     alt={vehicleAlt}
                     className={styles.mainImage}
                     fetchPriority="high"
+                    onError={() => setImageError(true)}
                   />
                 ) : (
-                  <div className={styles.noImage}>Photo coming soon</div>
+                  <VehicleImageFallback label={`${vehicleTitle} — photo unavailable`} />
                 )}
                 {images.length > 1 && (
                   <>

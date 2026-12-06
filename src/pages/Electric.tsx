@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { PageHero } from '@/components/ui/PageHero'
 import { useSiteContent, parseJsonContent, getTextContent } from '@/hooks/useSiteContent'
 import { resolveHeroImage } from '@/lib/heroImage'
+import { isValidEmail, normaliseEmail } from '@/lib/validation'
 import styles from './Electric.module.css'
 
 const EV_BRANDS_FALLBACK = [
@@ -20,12 +21,12 @@ const EV_BRANDS_FALLBACK = [
 ]
 
 const EV_MODELS_FALLBACK = [
-  { name: 'Mercedes-Benz EQS', range: '680 km', power: '516 hp', tag: 'Flagship electric saloon', price: '₦85M+', img: 'https://images.unsplash.com/photo-1636578929419-fc62088fd08f?w=900&q=80&fit=crop' },
-  { name: 'Mercedes-Benz EQE', range: '620 km', power: '288 hp', tag: 'Executive electric sedan', price: '₦65M+', img: 'https://images.unsplash.com/photo-1708903517532-03bea2418854?w=900&q=80&fit=crop' },
-  { name: 'BMW iX', range: '600 km', power: '516 hp', tag: 'Luxury electric SUV', price: '₦70M+', img: 'https://images.unsplash.com/photo-1568559598349-dbf322d50a48?w=900&q=80&fit=crop' },
-  { name: 'Tesla Model S', range: '650 km', power: '670 hp', tag: 'Performance sedan', price: '₦75M+', img: 'https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=900&q=80&fit=crop' },
-  { name: 'Mercedes-Benz EQB', range: '440 km', power: '215 hp', tag: 'Electric family SUV', price: '₦45M+', img: 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?w=900&q=80&fit=crop' },
-  { name: 'BMW i4', range: '520 km', power: '335 hp', tag: 'Electric gran coupé', price: '₦55M+', img: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=900&q=80&fit=crop' },
+  { name: 'Mercedes-Benz EQS', range: '680 km', power: '516 hp', tag: 'Flagship electric saloon', price: '₦85M+', img: '/ev/mercedes-eqs.jpg' },
+  { name: 'Mercedes-Benz EQE', range: '620 km', power: '288 hp', tag: 'Executive electric sedan', price: '₦65M+', img: '/ev/mercedes-eqe.jpg' },
+  { name: 'BMW iX', range: '600 km', power: '516 hp', tag: 'Luxury electric SUV', price: '₦75M+', img: '/ev/bmw-ix.jpg' },
+  { name: 'Tesla Model S', range: '650 km', power: '670 hp', tag: 'Performance sedan', price: '₦80M+', img: '/ev/tesla-model-s.jpg' },
+  { name: 'Mercedes-Benz EQB', range: '440 km', power: '215 hp', tag: 'Electric family SUV', price: '₦55M+', img: '/ev/mercedes-eqb.jpg' },
+  { name: 'BMW i4', range: '520 km', power: '335 hp', tag: 'Electric gran coupé', price: '₦60M+', img: '/ev/bmw-i4.jpg' },
 ]
 
 const BRAND_LOGOS: Record<string, string> = {
@@ -57,7 +58,57 @@ const BENEFITS_FALLBACK = [
 
 type Errors = { name?: string; email?: string; phone?: string; form?: string }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const OWNERSHIP_FALLBACK = [
+  {
+    title: 'Charging at home',
+    desc: 'A standard socket adds roughly 10–15 km per hour. A 7 kW wallbox fills most EVs overnight — we help you plan the installation before the car arrives.',
+  },
+  {
+    title: 'Range that fits Lagos',
+    desc: 'Most EVs cover 400–700 km on a charge. A typical Lagos week is 40–80 km a day, so you usually charge once or twice a week, not daily.',
+  },
+  {
+    title: 'Lower running costs',
+    desc: 'No petrol, no oil changes and far less brake wear. Electricity per kilometre is a fraction of fuel, even on generator-backed supply.',
+  },
+  {
+    title: 'Import, duty and registration',
+    desc: 'We source from Europe, the UAE and China, handle shipping and customs, and register the car in your name. Every unit arrives with a battery health report.',
+  },
+]
+
+/**
+ * Model photo with a branded fallback, so a third-party image that fails still
+ * leaves a clean card instead of an empty frame.
+ */
+function ModelMedia({ src, name }: { src?: string; name: string }) {
+  const [failed, setFailed] = useState(false)
+  const brand = Object.keys(BRAND_LOGOS).find(b => name.toLowerCase().includes(b.toLowerCase()))
+
+  if (!src || failed) {
+    return (
+      <div className={`${styles.modelMedia} ${styles.modelMediaFallback}`}>
+        {brand ? (
+          <img src={BRAND_LOGOS[brand]} alt="" className={styles.modelFallbackLogo} loading="lazy" />
+        ) : (
+          <span className={styles.modelFallbackMark} aria-hidden="true">EA</span>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className={styles.modelMedia}>
+      <img
+        src={src}
+        alt={`${name} — representative image`}
+        loading="lazy"
+        className={styles.modelImage}
+        onError={() => setFailed(true)}
+      />
+    </div>
+  )
+}
 
 export function Electric() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', model: '', notes: '', honeypot: '' })
@@ -90,7 +141,7 @@ export function Electric() {
     const next: Errors = {}
     if (!form.name.trim()) next.name = 'Please enter your name.'
     if (!form.email.trim()) next.email = 'Please enter your email.'
-    else if (!EMAIL_RE.test(form.email.trim())) next.email = 'That email address doesn\u2019t look right.'
+    else if (!isValidEmail(form.email)) next.email = 'That email address doesn\u2019t look right.'
     if (!form.phone.trim()) next.phone = 'Please add a phone number.'
     setErrors(next)
     if (Object.keys(next).length > 0) return
@@ -103,7 +154,7 @@ export function Electric() {
     const { error } = await supabase.from('leads').insert({
       type: 'ev-enquiry',
       name: form.name.trim(),
-      email: form.email.trim(),
+      email: normaliseEmail(form.email),
       phone: form.phone.trim(),
       message: `EV enquiry. Model: ${form.model.trim() || 'Any'}. ${form.notes.trim()}`.trim(),
       source_page: '/ev',
@@ -210,23 +261,7 @@ export function Electric() {
           <div className={`scroll-reveal stagger-fade-in ${styles.models}`}>
             {filteredModels.map(m => (
               <Link to="/contact" key={m.name} className={styles.model}>
-                {m.img && (
-                  <div className={styles.modelMedia}>
-                    <img
-                      src={m.img}
-                      alt=""
-                      loading="lazy"
-                      className={styles.modelImage}
-                      /* Third-party photo: if it 404s, hide the frame rather
-                         than show a broken image icon (style, not DOM removal,
-                         so React can still unmount it cleanly). */
-                      onError={e => {
-                        const frame = e.currentTarget.parentElement
-                        if (frame) frame.style.display = 'none'
-                      }}
-                    />
-                  </div>
-                )}
+                <ModelMedia src={m.img} name={m.name} />
                 <div className={styles.modelBody}>
                   <p className={styles.modelTag}>{m.tag}</p>
                   <h3 className={styles.modelName}>{m.name}</h3>
@@ -240,6 +275,34 @@ export function Electric() {
             ))}
           </div>
         )}
+      </Section>
+
+      <Section tone="paper" space="md">
+        <div className={styles.ownership}>
+          <div>
+            <SectionHeader
+              label="Owning an EV here"
+              title="What electric ownership actually looks like in Nigeria"
+              desc="No hype: the practical parts — charging, range, servicing and paperwork."
+            />
+            <dl className={styles.ownershipList}>
+              {OWNERSHIP_FALLBACK.map(item => (
+                <div key={item.title} className={styles.ownershipItem}>
+                  <dt className={styles.ownershipTitle}>{item.title}</dt>
+                  <dd className={styles.ownershipDesc}>{item.desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className={styles.ownershipMedia}>
+            <img
+              src="/hero-ev.jpg"
+              alt="An electric vehicle at the Empathon Autos showroom"
+              className={styles.ownershipImage}
+              loading="lazy"
+            />
+          </div>
+        </div>
       </Section>
 
       {benefits.length > 0 && (
