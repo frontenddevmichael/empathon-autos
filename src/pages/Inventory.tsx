@@ -122,7 +122,7 @@ export function Inventory() {
       const base = 'make,body_type,fuel_type,transmission,condition,status,year,colour'
       let { data, error } = await supabase
         .from('vehicles')
-        .select(`${base},interior_colour`)
+        .select(`${base},interior_colour,media:vehicle_media(*)`)
         .neq('status', 'sold')
         .neq('status', 'draft')
       if (error) {
@@ -136,7 +136,10 @@ export function Inventory() {
         error = retry.error
       }
       if (!active || error || !data) return
-      setFacets(buildFacets(data as FacetSource[]))
+      const facetRows = ((data ?? []) as (FacetSource & { media?: VehicleMedia[] })[]).filter(
+        (row) => Array.isArray(row.media) && row.media.some((m) => m.is_primary),
+      )
+      setFacets(buildFacets(facetRows))
     })()
     return () => { active = false }
   }, [])
@@ -192,14 +195,17 @@ export function Inventory() {
         if (!mounted.current || seq !== requestSeq.current) return
         if (error) throw error
         const rows = (data ?? []) as unknown as (Vehicle & { media: VehicleMedia[] })[]
+        // Only cars that actually have a Drive photo are offered on the public
+        // list. Listings without media are not part of the live collection.
+        const visible = rows.filter((row) => Array.isArray(row.media) && row.media.some((m) => m.is_primary))
         if (append) {
-          setVehicles(prev => sortVehicles([...prev, ...rows], sort))
+          setVehicles(prev => sortVehicles([...prev, ...visible], sort))
         } else {
-          setVehicles(sortVehicles(rows, sort))
+          setVehicles(sortVehicles(visible, sort))
         }
         if (count !== null) {
           setTotal(count)
-          if (data && data.length < maxResults) setLoadedAll(true)
+          if (visible.length < maxResults) setLoadedAll(true)
         }
       } catch (err) {
         console.error('[Inventory] Failed to load vehicles:', err)
