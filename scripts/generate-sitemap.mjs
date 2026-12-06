@@ -42,6 +42,7 @@ const staticPages = [
   { loc: '/', priority: 1.0 },
   { loc: '/inventory', priority: 0.9 },
   { loc: '/ev', priority: 0.8 },
+  { loc: '/auctions', priority: 0.75 },
   { loc: '/pre-order', priority: 0.7 },
   { loc: '/corporate', priority: 0.7 },
   { loc: '/about', priority: 0.6 },
@@ -50,8 +51,6 @@ const staticPages = [
   { loc: '/faq', priority: 0.6 },
   { loc: '/privacy', priority: 0.3 },
   { loc: '/terms', priority: 0.3 },
-  // /auctions is intentionally absent: the auction feature is not linked
-  // from the site yet and has no live lots. Add it back when it ships.
 ]
 
 async function main() {

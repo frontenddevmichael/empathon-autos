@@ -3,12 +3,12 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'fs'
 
-// Keep this in step with scripts/generate-sitemap.mjs. /auctions is absent
-// while the auction feature is not linked and has no live lots.
+// Keep this in step with scripts/generate-sitemap.mjs.
 const staticRoutes = [
   '/',
   '/inventory',
   '/ev',
+  '/auctions',
   '/pre-order',
   '/corporate',
   '/about',
