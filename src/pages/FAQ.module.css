@@ -1,0 +1,124 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  max-width: 860px;
+}
+
+.item {
+  border-bottom: 1px solid var(--border);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: var(--leading-snug);
+  color: var(--ink);
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary::after {
+  content: '+';
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--stone);
+  transition: transform 200ms var(--ease-out);
+}
+
+.item[open] .summary::after {
+  transform: rotate(45deg);
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.answer {
+  max-width: 68ch;
+  padding-bottom: var(--space-4);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--text-body);
+}
+
+.answer p + p {
+  margin-top: var(--space-2);
+}
+
+.answer ol {
+  margin: var(--space-2) 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 6px;
+}
+
+.answer a {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.ctaTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  color: var(--text-inverse);
+}
+
+.ctaText {
+  font-size: var(--text-base);
+  color: var(--text-inverse-secondary);
+}
+
+.ctaActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.ctaLink {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-inverse);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .summary {
+    font-size: var(--text-base);
+    padding: var(--space-2) 0;
+  }
+
+  .answer {
+    font-size: 1rem;
+  }
+}

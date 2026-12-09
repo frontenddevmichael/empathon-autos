@@ -3,14 +3,18 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'fs'
 
+// Keep this in step with scripts/generate-sitemap.mjs.
 const staticRoutes = [
   '/',
   '/inventory',
-  '/pre-order',
+  '/ev',
   '/auctions',
+  '/pre-order',
   '/corporate',
   '/about',
+  '/blog',
   '/contact',
+  '/faq',
   '/privacy',
   '/terms',
 ]

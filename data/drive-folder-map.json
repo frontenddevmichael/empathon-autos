@@ -1,5 +1,8 @@
 {
   "_comment": "Maps a substring of a Drive subfolder name to a vehicle UUID. Order matters: the first matching key wins, so put the most specific key first. Verified against the VIN in each vehicle description where the folder name ends in a VIN suffix.",
+  "2020 White GLE 350": "60203d72-d169-4cad-a768-ee4168f50fd1",
+  "2016 Mercedes-Benz White Gle": "538cd6a5-fe91-447c-b41c-f06d3df34fbc",
+  "2015 Black on black Corolla": "1fcdd81c-8ff4-4ab6-aa25-0c50776b7424",
   "2009 Grey GLK": "c5099930-2237-4870-b2d2-cb8c8120b4a6",
   "2010 Gold Toyota Venza 035098": "d5e77854-c051-40d9-839d-1475c57d5cdc",
   "2010 Venza - white": "03608d20-0264-4723-ae98-3bfb042fdada",

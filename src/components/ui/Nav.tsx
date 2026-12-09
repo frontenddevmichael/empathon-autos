@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback, type CSSProperties } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Phone, MessageCircle, ChevronDown, ArrowUpRight } from 'lucide-react'
 import { Button } from './Button'
 import { config } from '@/lib/config'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import styles from './Nav.module.css'
 
 interface NavLink {
@@ -33,7 +34,7 @@ const standaloneLinks: NavLink[] = [
 ]
 
 const accountLinks: NavLink[] = [
-  { to: '/register', label: 'Register' },
+  { to: '/login', label: 'Log in' },
   { to: '/dashboard', label: 'My dashboard' },
   { to: '/track-order', label: 'Track an order' },
 ]
@@ -62,6 +63,22 @@ export function Nav() {
   const menuRef = useRef<HTMLDivElement>(null)
   const hamburgerRef = useRef<HTMLButtonElement>(null)
   const dropdownTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const navigate = useNavigate()
+  const [session, setSession] = useState<any>(null)
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return
+    let active = true
+    supabase.auth.getSession()
+      .then(({ data }) => { if (active) setSession(data.session) })
+      .catch(() => {})
+    const { data } = supabase.auth.onAuthStateChange((_event, sess) => { if (active) setSession(sess) })
+    return () => { active = false; data.subscription.unsubscribe() }
+  }, [])
+
+  const handleLogout = useCallback(() => {
+    void supabase.auth.signOut().finally(() => navigate('/'))
+  }, [navigate])
 
   useEffect(() => {
     // No rAF gate: the value only changes once per threshold cross, and this
@@ -265,7 +282,13 @@ export function Nav() {
           </div>
 
           <div className={styles.cta}>
-            <Link to="/register" className={styles.textLink}>Register</Link>
+            {session ? (
+              <Button size="sm" variant="secondary" onClick={handleLogout}>
+                Log out
+              </Button>
+            ) : (
+              <Link to="/login" className={styles.textLink}>Log in</Link>
+            )}
             <Button
               as="a"
               href="/contact"
@@ -346,17 +369,43 @@ export function Nav() {
           </nav>
 
           <div className={styles.sheetAccounts}>
-            {accountLinks.map(link => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={styles.sheetAccountLink}
-                tabIndex={mobileOpen ? 0 : -1}
-                onClick={closeMenu}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {session ? (
+              <>
+                <Button
+                  fullWidth
+                  size="lg"
+                  variant="secondary"
+                  onClick={handleLogout}
+                >
+                  Log out
+                </Button>
+                {accountLinks
+                  .filter(link => link.to !== '/login')
+                  .map(link => (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      className={styles.sheetAccountLink}
+                      tabIndex={mobileOpen ? 0 : -1}
+                      onClick={closeMenu}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+              </>
+            ) : (
+              accountLinks.map(link => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={styles.sheetAccountLink}
+                  tabIndex={mobileOpen ? 0 : -1}
+                  onClick={closeMenu}
+                >
+                  {link.label}
+                </Link>
+              ))
+            )}
           </div>
 
           <div className={styles.sheetFoot}>

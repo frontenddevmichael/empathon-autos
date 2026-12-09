@@ -10,7 +10,7 @@ import { PageHero } from '@/components/ui/PageHero'
 import { Container } from '@/components/layout/Container'
 import { VehicleCardSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { buildFacets, sortVehicles, sanitizeSearch, type Facets, type FacetSource } from '@/lib/inventory'
+import { buildFacets, sortVehicles, sanitizeSearch, toggleFacet, type Facets, type FacetSource } from '@/lib/inventory'
 import styles from './Inventory.module.css'
 import { config } from '@/lib/config'
 
@@ -59,15 +59,22 @@ function Facet({ label, options, value, onChange }: FacetProps) {
     <div className={styles.facet} role="group" aria-label={label}>
       <span className={styles.facetLabel}>{label}</span>
       <div className={styles.chips}>
-        {/* No "All" pill: unfiltered is the absence of a choice, not a choice.
-            Removing a filter happens on its chip in the bar above. */}
+        {/* A selected chip clears itself when tapped again, and an explicit
+            "All" chip appears while the facet is active. That lets a buyer drop
+            one filter (say Make) and keep the others (say SUV), instead of
+            being forced to switch it to a different value. */}
+        {value && (
+          <button type="button" className={styles.chip} onClick={() => onChange('')}>
+            All
+          </button>
+        )}
         {options.filter(option => option.value !== '').map(option => (
           <button
             key={option.value || 'all'}
             type="button"
             aria-pressed={value === option.value}
             className={value === option.value ? styles.chipOn : styles.chip}
-            onClick={() => onChange(option.value)}
+            onClick={() => onChange(toggleFacet(value, option.value))}
           >
             {option.label}
           </button>
@@ -115,7 +122,7 @@ export function Inventory() {
       const base = 'make,body_type,fuel_type,transmission,condition,status,year,colour'
       let { data, error } = await supabase
         .from('vehicles')
-        .select(`${base},interior_colour`)
+        .select(`${base},interior_colour,media:vehicle_media(*)`)
         .neq('status', 'sold')
         .neq('status', 'draft')
       if (error) {
@@ -129,7 +136,10 @@ export function Inventory() {
         error = retry.error
       }
       if (!active || error || !data) return
-      setFacets(buildFacets(data as FacetSource[]))
+      const facetRows = ((data ?? []) as (FacetSource & { media?: VehicleMedia[] })[]).filter(
+        (row) => Array.isArray(row.media) && row.media.some((m) => m.is_primary),
+      )
+      setFacets(buildFacets(facetRows))
     })()
     return () => { active = false }
   }, [])
@@ -185,14 +195,17 @@ export function Inventory() {
         if (!mounted.current || seq !== requestSeq.current) return
         if (error) throw error
         const rows = (data ?? []) as unknown as (Vehicle & { media: VehicleMedia[] })[]
+        // Only cars that actually have a Drive photo are offered on the public
+        // list. Listings without media are not part of the live collection.
+        const visible = rows.filter((row) => Array.isArray(row.media) && row.media.some((m) => m.is_primary))
         if (append) {
-          setVehicles(prev => sortVehicles([...prev, ...rows], sort))
+          setVehicles(prev => sortVehicles([...prev, ...visible], sort))
         } else {
-          setVehicles(sortVehicles(rows, sort))
+          setVehicles(sortVehicles(visible, sort))
         }
         if (count !== null) {
           setTotal(count)
-          if (data && data.length < maxResults) setLoadedAll(true)
+          if (visible.length < maxResults) setLoadedAll(true)
         }
       } catch (err) {
         console.error('[Inventory] Failed to load vehicles:', err)

@@ -8,11 +8,10 @@ import { config } from '@/lib/config'
 import { useRateLimit } from '@/hooks/useRateLimit'
 import { useSiteContent, getTextContent } from '@/hooks/useSiteContent'
 import { resolveHeroImage } from '@/lib/heroImage'
+import { isValidEmail, normaliseEmail } from '@/lib/validation'
 import styles from './Contact.module.css'
 
 type Errors = { name?: string; email?: string; message?: string; form?: string }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function Contact() {
   const { canSubmit } = useRateLimit()
@@ -31,7 +30,7 @@ export function Contact() {
     const next: Errors = {}
     if (!form.name.trim()) next.name = 'Please enter your name.'
     if (!form.email.trim()) next.email = 'Please enter your email.'
-    else if (!EMAIL_RE.test(form.email.trim())) next.email = 'That email address doesn\u2019t look right.'
+    else if (!isValidEmail(form.email)) next.email = 'That email address doesn\u2019t look right.'
     if (!form.message.trim()) next.message = 'Please tell us a little about your enquiry.'
     setErrors(next)
     if (Object.keys(next).length > 0) return
@@ -46,7 +45,7 @@ export function Contact() {
     const { error } = await supabase.from('leads').insert({
       type: 'contact',
       name: form.name.trim(),
-      email: form.email.trim(),
+      email: normaliseEmail(form.email),
       phone: form.phone.trim() || null,
       message: form.message.trim(),
       source_page: '/contact',

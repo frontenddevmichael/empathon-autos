@@ -7,6 +7,7 @@ import { LeadForm } from '@/components/LeadForm'
 import { PageHero } from '@/components/ui/PageHero'
 import { Input, TextArea } from '@/components/ui/Input'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { isValidEmail, normaliseEmail } from '@/lib/validation'
 import styles from './Corporate.module.css'
 
 interface Client {
@@ -90,8 +91,6 @@ const VOLUME_TIERS_FALLBACK = [
 
 type Errors = { name?: string; email?: string; phone?: string; company?: string; form?: string }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 export function Corporate() {
   const { content: clientContent } = useSiteContent('corporate')
   const realClients = parseJsonContent<Client>(clientContent, 'clients', [
@@ -123,7 +122,7 @@ export function Corporate() {
     const next: Errors = {}
     if (!form.name.trim()) next.name = 'Please enter your name.'
     if (!form.email.trim()) next.email = 'Please enter your email.'
-    else if (!EMAIL_RE.test(form.email.trim())) next.email = 'That email address doesn\u2019t look right.'
+    else if (!isValidEmail(form.email)) next.email = 'That email address doesn\u2019t look right.'
     if (!form.phone.trim()) next.phone = 'Please add a phone number.'
     if (!form.company.trim()) next.company = 'Please tell us which company you represent.'
     setErrors(next)
@@ -137,7 +136,7 @@ export function Corporate() {
     const { error } = await supabase.from('leads').insert({
       type: 'corporate-quote',
       name: form.name.trim(),
-      email: form.email.trim(),
+      email: normaliseEmail(form.email),
       phone: form.phone.trim(),
       message: `Corporate fleet enquiry. Company: ${form.company.trim()}, Fleet size: ${form.fleetSize.trim() || 'not stated'}. ${form.notes.trim()}`.trim(),
       source_page: '/corporate',

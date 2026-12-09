@@ -61,6 +61,7 @@ const AuctionDetail = namedLazy(() => import('@/pages/AuctionDetail'), 'AuctionD
 const Corporate = namedLazy(() => import('@/pages/Corporate'), 'Corporate')
 const About = namedLazy(() => import('@/pages/About'), 'About')
 const Contact = namedLazy(() => import('@/pages/Contact'), 'Contact')
+const FAQ = namedLazy(() => import('@/pages/FAQ'), 'FAQ')
 const Blog = namedLazy(() => import('@/pages/Blog'), 'Blog')
 const BlogPost = namedLazy(() => import('@/pages/BlogPost'), 'BlogPost')
 const Privacy = namedLazy(() => import('@/pages/Privacy'), 'Privacy')
@@ -72,6 +73,7 @@ const NotFound = namedLazy(() => import('@/pages/NotFound'), 'NotFound')
 // New pages
 const UserDashboard = namedLazy(() => import('@/pages/UserDashboard'), 'UserDashboard')
 const KYCRegistration = namedLazy(() => import('@/pages/KYCRegistration'), 'KYCRegistration')
+const Login = namedLazy(() => import('@/pages/Login'), 'Login')
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -115,6 +117,7 @@ export function App() {
           <Route path="/corporate" element={<PublicLayout><Lazy cmp={Corporate} /></PublicLayout>} />
           <Route path="/about" element={<PublicLayout><Lazy cmp={About} /></PublicLayout>} />
           <Route path="/contact" element={<PublicLayout><Lazy cmp={Contact} /></PublicLayout>} />
+          <Route path="/faq" element={<PublicLayout><Lazy cmp={FAQ} /></PublicLayout>} />
           <Route path="/blog" element={<PublicLayout><Lazy cmp={Blog} /></PublicLayout>} />
           <Route path="/blog/:slug" element={<PublicLayout><Lazy cmp={BlogPost} /></PublicLayout>} />
           <Route path="/privacy" element={<PublicLayout><Lazy cmp={Privacy} /></PublicLayout>} />
@@ -123,6 +126,7 @@ export function App() {
           {/* New Routes */}
           <Route path="/dashboard" element={<PublicLayout><Lazy cmp={UserDashboard} /></PublicLayout>} />
           <Route path="/register" element={<PublicLayout><Lazy cmp={KYCRegistration} /></PublicLayout>} />
+          <Route path="/login" element={<PublicLayout><Lazy cmp={Login} /></PublicLayout>} />
 
           <Route path="/admin/login" element={<Suspense fallback={<LoadingScreen />}><AdminLogin /></Suspense>} />
           <Route path="/admin" element={<AdminGuard><AdminLayout /></AdminGuard>}>
