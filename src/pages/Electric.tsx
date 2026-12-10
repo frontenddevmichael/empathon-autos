@@ -275,6 +275,11 @@ export function Electric() {
             ))}
           </div>
         )}
+
+        <p className={styles.photoCredit}>
+          Representative model photos, not current stock.{' '}
+          <a href="/ev/CREDITS.md" target="_blank" rel="noreferrer">Photo credits</a>.
+        </p>
       </Section>
 
       <Section tone="paper" space="md">
