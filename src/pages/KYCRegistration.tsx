@@ -251,6 +251,9 @@ export function KYCRegistration() {
     setLinkError(null)
     try {
       saveDraft(form)
+      // Remember the flow so a link that falls back to the Site URL still
+      // opens the registration page, not the login page.
+      try { window.localStorage.setItem('ea-auth-flow', 'register') } catch { /* private mode */ }
       const { error } = await otp.auth.signInWithOtp({
         email: normaliseEmail(form.email),
         options: {

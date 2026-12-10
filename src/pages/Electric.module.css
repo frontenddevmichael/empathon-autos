@@ -213,6 +213,17 @@
   text-underline-offset: 3px;
 }
 
+.photoCredit {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--stone);
+}
+.photoCredit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ── Benefits ── */
 .benefits {
   display: grid;

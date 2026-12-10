@@ -78,6 +78,9 @@ export function Login() {
     setSending(true)
     setLinkError(null)
     try {
+      // Remember the flow so a link that falls back to the Site URL still
+      // opens the login page, not the registration page.
+      try { window.localStorage.setItem('ea-auth-flow', 'login') } catch { /* private mode */ }
       const { error } = await supabase.auth.signInWithOtp({
         email: normaliseEmail(email),
         options: {

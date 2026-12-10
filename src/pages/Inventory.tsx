@@ -166,8 +166,14 @@ export function Inventory() {
       try {
         const from = append ? vehicles.length : 0
         const to = from + maxResults - 1
-        let q = supabase.from('vehicles').select('*, media:vehicle_media(*)', { count: 'exact' })
+        // Inner-join on media and require a primary Drive-hosted photo. This
+        // keeps vehicles without photos out of the query itself, so the total
+        // count and pagination match exactly what the buyer sees.
+        let q = supabase.from('vehicles')
+          .select('*, media:vehicle_media!inner(*)', { count: 'exact' })
           .neq('status', 'sold').neq('status', 'draft')
+          .eq('media.is_primary', true)
+          .like('media.url', '%googleusercontent.com/d/%')
 
         const term = sanitizeSearch(search)
         if (term) q = q.or(`make.ilike.%${term}%,model.ilike.%${term}%,trim.ilike.%${term}%,description.ilike.%${term}%`)
@@ -195,8 +201,8 @@ export function Inventory() {
         if (!mounted.current || seq !== requestSeq.current) return
         if (error) throw error
         const rows = (data ?? []) as unknown as (Vehicle & { media: VehicleMedia[] })[]
-        // Only cars that actually have a Drive photo are offered on the public
-        // list. Listings without media are not part of the live collection.
+        // The query already guarantees a primary Drive photo. Keep a defensive
+        // filter in case a cached response predates the server-side rule.
         const visible = rows.filter((row) => Array.isArray(row.media) && row.media.some((m) => m.is_primary))
         if (append) {
           setVehicles(prev => sortVehicles([...prev, ...visible], sort))
